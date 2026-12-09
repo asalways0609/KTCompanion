@@ -165,7 +165,12 @@
             <input id="searchInput" type="text" placeholder="룰 이름, 키워드 검색 (예: 사격, 근접, 엄폐, Poison, Wrecka...)" class="w-full bg-[#141923] border border-slate-800 focus:border-orange-500 rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none transition" />
             <button id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold px-1">✕</button>
           </div>
-          <div id="filterChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+          <div id="filterChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button id="toggleHideSummariesBtn" type="button" title="카드 간략 요약 설명 숨기기/표시" class="px-2 py-1.5 rounded-lg border text-[11px] font-bold whitespace-nowrap transition shrink-0 cursor-pointer ${
+              state.hideRuleSummaries
+                ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+                : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
+            }">${state.hideRuleSummaries ? '📝 요약 숨김' : '📝 요약 표시'}</button></div>
         </div>
       </div>
 
@@ -293,6 +298,17 @@
             <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-700 shrink-0">
               <button id="sbLayout2LineBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-extrabold transition cursor-pointer">2줄</button>
               <button id="sbLayout1LineBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-extrabold transition cursor-pointer">1줄</button>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-amber-500/30 rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider">카드 요약 설명 표시</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">카드에 표시되는 간략 번역 요약문을 숨기고 원문 펼치기(▾)만 사용할 수 있습니다.</p>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-700 shrink-0">
+              <button id="summaryShowBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-extrabold transition cursor-pointer">표시</button>
+              <button id="summaryHideBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-extrabold transition cursor-pointer">숨김</button>
             </div>
           </div>
         </div>
@@ -3123,6 +3139,9 @@
         lang: 'ko',
         publicDistributionMode: false,
         mobileTwoLineScoreboard: true,
+        combatControlsCollapsed: false,
+        hideRuleSummaries: false,
+        overviewSide: 'my',
         topPage: 'setup_wizard',
         selectedTeamId: myTeam.id,
         enemyTeamId: enemyTeam.id,
@@ -3485,14 +3504,18 @@
         const imgSrc = (viewLang === 'en' && enImg) ? enImg : koImg;
         document.getElementById('datacardModalTitle').textContent = `${teamName} — ${viewLang === 'en' ? 'Marker/Token Guide' : '마커/토큰 안내'}`;
         const body = document.getElementById('datacardModalBody');
-        const tokenTeamIds = Object.keys(TOKEN_GUIDE_IMAGES);
+        const tokenChoices = [];
+        if (state.selectedTeamId) tokenChoices.push({ tid: state.selectedTeamId, role: viewLang === 'en' ? 'My Team' : '내 팀' });
+        if (state.enemyTeamId && state.enemyTeamId !== state.selectedTeamId) {
+          tokenChoices.push({ tid: state.enemyTeamId, role: viewLang === 'en' ? 'Enemy' : '상대 팀' });
+        }
         const switcherHtml = `
-          <div class="flex flex-wrap items-center justify-center gap-1 pb-2 mb-2 border-b border-slate-800/80">
-            ${tokenTeamIds.map(tid => {
-              const tObj = state.teams.find(t => t.id === tid);
-              const tLabel = viewLang === 'en' ? (EN_NAME_MAP[tid] || (tObj ? tObj.name : tid)) : (tObj ? tObj.name : tid);
-              const isCur = tid === teamId;
-              return `<button type="button" onclick="openDatacardViewer('${escapeHtml(tid)}', '__TOKEN__', '${escapeHtml(viewLang)}')" class="px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${isCur ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300'}">${escapeHtml(tLabel)}</button>`;
+          <div class="flex flex-wrap items-center justify-center gap-1.5 pb-2 mb-2 border-b border-slate-800/80">
+            ${tokenChoices.map(ch => {
+              const tObj = state.teams.find(t => t.id === ch.tid);
+              const tLabel = viewLang === 'en' ? (EN_NAME_MAP[ch.tid] || (tObj ? tObj.name : ch.tid)) : (tObj ? tObj.name : ch.tid);
+              const isCur = ch.tid === teamId;
+              return `<button type="button" onclick="openDatacardViewer('${escapeHtml(ch.tid)}', '__TOKEN__', '${escapeHtml(viewLang)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${isCur ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300'}">${escapeHtml(ch.role)}: ${escapeHtml(tLabel)}</button>`;
             }).join('')}
           </div>
         `;
@@ -5066,7 +5089,7 @@
                             <span class="text-xs text-emerald-300">${isOpen ? '▴' : '▾'}</span>
                           </div>
                         </div>
-                        <p class="text-[11px] text-slate-200 mt-1 leading-snug">${linkifyWeaponKeywords(false && fr.enDetail ? fr.enDetail : fr.summary)}</p>
+                        ${state.hideRuleSummaries ? '' : `<p class="text-[11px] text-slate-200 mt-1 leading-snug">${linkifyWeaponKeywords(false && fr.enDetail ? fr.enDetail : fr.summary)}</p>`}
                       </div>
                       ${isOpen ? `
                         <div class="px-3 pb-2.5 pt-2 border-t border-emerald-900/60 bg-slate-950/60 text-[11px] text-slate-300 leading-relaxed space-y-1.5">
@@ -5134,7 +5157,7 @@
                           }">${selected ? '✓ 선택됨' : '선택'}</span>
                         </div>
                       </div>
-                      <p class="text-[11px] text-slate-400 mt-1">${linkifyWeaponKeywords(false && eq.enDetail ? eq.enDetail : eq.summary)}</p>
+                      ${state.hideRuleSummaries ? '' : `<p class="text-[11px] text-slate-400 mt-1">${linkifyWeaponKeywords(false && eq.enDetail ? eq.enDetail : eq.summary)}</p>`}
                     </div>
                     ${isOpen ? `
                       <div class="mt-2 pt-2 border-t border-cyan-900/60 bg-slate-950/60 rounded-lg p-2 text-[10px] text-slate-300 leading-relaxed space-y-1">
@@ -5184,7 +5207,7 @@
                                   }">${selected ? '✓ 선택됨' : '선택'}</span>
                                 </div>
                               </div>
-                              <p class="text-[11px] text-slate-400 mt-1">${linkifyWeaponKeywords(false && eq.enDetail ? eq.enDetail : eq.summary)}</p>
+                              ${state.hideRuleSummaries ? '' : `<p class="text-[11px] text-slate-400 mt-1">${linkifyWeaponKeywords(false && eq.enDetail ? eq.enDetail : eq.summary)}</p>`}
                             </div>
                             ${isOpen ? `
                               <div class="mt-2 pt-2 border-t border-cyan-900/60 bg-slate-950/60 rounded-lg p-2 text-[10px] text-slate-300 leading-relaxed space-y-1">
@@ -5336,7 +5359,7 @@
                             <span class="text-xs text-green-300">${isOpen ? '▴' : '▾'}</span>
                           </div>
                         </div>
-                        <p class="text-[11px] text-slate-200 mt-1 leading-snug">${linkifyWeaponKeywords(false && fr.enDetail ? fr.enDetail : fr.summary)}</p>
+                        ${state.hideRuleSummaries ? '' : `<p class="text-[11px] text-slate-200 mt-1 leading-snug">${linkifyWeaponKeywords(false && fr.enDetail ? fr.enDetail : fr.summary)}</p>`}
                       </div>
                       ${isOpen ? `
                         <div class="px-3 pb-2.5 pt-2 border-t border-green-900/70 bg-slate-950/60 text-[11px] text-slate-300 leading-relaxed space-y-1.5">
@@ -5485,7 +5508,7 @@
                             ${op.abilities.map(a => `
                               <div class="bg-teal-950/35 border border-teal-700/60 rounded-lg p-2">
                                 <div class="text-xs font-bold text-teal-300">${escapeHtml(a.title)} <span class="text-[10px] font-normal text-slate-400">(${escapeHtml(a.timing || '')})</span></div>
-                                <p class="text-[11px] text-slate-200 mt-0.5">${linkifyWeaponKeywords(false && a.enDetail ? a.enDetail : a.summary)}</p>
+                                ${state.hideRuleSummaries ? '' : `<p class="text-[11px] text-slate-200 mt-0.5">${linkifyWeaponKeywords(false && a.enDetail ? a.enDetail : a.summary)}</p>`}
                               </div>
                             `).join('')}
                           </div>
@@ -5514,7 +5537,7 @@
                           <span class="text-xs text-cyan-300">${isOpen ? '▴' : '▾'}</span>
                         </div>
                       </div>
-                      <p class="text-[11px] text-slate-300 mt-1">${linkifyWeaponKeywords(false && eq.enDetail ? eq.enDetail : eq.summary)}</p>
+                      ${state.hideRuleSummaries ? '' : `<p class="text-[11px] text-slate-300 mt-1">${linkifyWeaponKeywords(false && eq.enDetail ? eq.enDetail : eq.summary)}</p>`}
                     </button>
                     ${isOpen ? `
                       <div class="px-3 pb-2.5 pt-2 border-t border-cyan-900/60 bg-slate-950/60 text-[10px] text-slate-400 font-mono leading-relaxed">
@@ -5544,7 +5567,7 @@
                             <span class="text-xs text-amber-300">${isOpen ? '▴' : '▾'}</span>
                           </div>
                         </div>
-                        <p class="text-[11px] text-slate-300 mt-0.5">${linkifyWeaponKeywords(false && p.enDetail ? p.enDetail : p.summary)}</p>
+                        ${state.hideRuleSummaries ? '' : `<p class="text-[11px] text-slate-300 mt-0.5">${linkifyWeaponKeywords(false && p.enDetail ? p.enDetail : p.summary)}</p>`}
                       </button>
                       ${isOpen ? `
                         <div class="px-2.5 pb-2.5 pt-2 border-t border-amber-900/50 bg-slate-950/60 text-[10px] text-slate-300 leading-relaxed space-y-1">
@@ -5573,7 +5596,7 @@
                             <span class="text-xs text-rose-300">${isOpen ? '▴' : '▾'}</span>
                           </div>
                         </div>
-                        <p class="text-[11px] text-slate-300 mt-0.5">${linkifyWeaponKeywords(false && p.enDetail ? p.enDetail : p.summary)}</p>
+                        ${state.hideRuleSummaries ? '' : `<p class="text-[11px] text-slate-300 mt-0.5">${linkifyWeaponKeywords(false && p.enDetail ? p.enDetail : p.summary)}</p>`}
                       </button>
                       ${isOpen ? `
                         <div class="px-2.5 pb-2.5 pt-2 border-t border-rose-900/50 bg-slate-950/60 text-[10px] text-slate-300 leading-relaxed space-y-1">
@@ -5593,13 +5616,25 @@
 
     function renderTeamOverview() {
       const container = document.getElementById('teamOverviewPage');
+      const side = state.overviewSide === 'enemy' ? 'enemy' : 'my';
+      const myT = getCurrentTeam();
+      const enT = getEnemyTeam();
       container.innerHTML = `
-        <div>
-          <h1 class="text-base sm:text-lg font-extrabold text-white">${false ? 'Team Overview' : '설정된 팀 기본 정보 요약'}</h1>
-          
+        <div class="flex justify-center">
+          <div class="inline-flex items-center gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
+            <button type="button" data-overview-side="my" class="overview-side-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition cursor-pointer ${
+              side === 'my'
+                ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/70 shadow-sm'
+                : 'text-slate-300 hover:text-white border border-transparent'
+            }">🛡️ 내 팀 · ${escapeHtml(getTeamName(myT))}</button>
+            <button type="button" data-overview-side="enemy" class="overview-side-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition cursor-pointer ${
+              side === 'enemy'
+                ? 'bg-sky-500/25 text-sky-200 border border-sky-400/70 shadow-sm'
+                : 'text-slate-300 hover:text-white border border-transparent'
+            }">⚔️ 상대 팀 · ${escapeHtml(getTeamName(enT))}</button>
+          </div>
         </div>
-        ${renderTeamOverviewBlock('my')}
-        ${renderTeamOverviewBlock('enemy')}
+        ${renderTeamOverviewBlock(side)}
       `;
     }
 
@@ -5728,12 +5763,21 @@
       const isCombat = state.activeView === 'my_activation' || state.activeView === 'enemy_activation';
       const isEnemyView = state.activeView === 'enemy_activation';
 
+      const isCollapsed = Boolean(state.combatControlsCollapsed);
       section.innerHTML = `
-        <div class="bg-[#141923] border border-slate-800 rounded-xl p-3 space-y-2.5">
-          <!-- Step 1: My Team Colored Box Button (opens scrollable picker) + Hide Expended Toggle -->
+        <div class="bg-[#141923] border border-slate-800 rounded-xl p-3 ${isCollapsed ? 'space-y-0' : 'space-y-2.5'}">
+          <!-- Step 1: Hamburger Collapse + My Team Colored Box Button + Hide Expended Toggle -->
           <div class="relative">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <button id="clearOperativeBtn" title="클릭하여 요원 스크롤 선택 / 팀 전체보기" class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition flex items-center gap-1.5 ${
+            <div class="flex flex-wrap items-center justify-between gap-2 ${isCollapsed ? 'mb-0' : 'mb-2'}">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <button id="toggleCombatControlsBtn" type="button" title="${isCollapsed ? '요원 선택 / 행동설정 펼치기' : '요원 선택 / 행동설정 접기'}" aria-label="요원 선택 및 행동설정 접기/펼치기" class="w-7 h-7 rounded-lg bg-slate-900 hover:bg-slate-800 border ${isCollapsed ? 'border-orange-500/70 text-orange-300' : 'border-slate-700 text-slate-200'} flex items-center justify-center shrink-0 transition cursor-pointer">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                    <line x1="4" y1="6" x2="20" y2="6"></line>
+                    <line x1="4" y1="12" x2="20" y2="12"></line>
+                    <line x1="4" y1="18" x2="20" y2="18"></line>
+                  </svg>
+                </button>
+                <button id="clearOperativeBtn" title="클릭하여 요원 스크롤 선택 / 팀 전체보기" class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition flex items-center gap-1.5 ${
                 !state.selectedOperativeId
                   ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200 shadow-sm'
                   : 'bg-emerald-950/40 hover:bg-emerald-500/20 border-emerald-700/60 text-emerald-300'
@@ -5767,6 +5811,8 @@
                 ` : ''}
               </div>
             </div>
+            </div>
+            ${isCollapsed ? '' : `<div>
 
             ${state.myOpPickerOpen ? `
               <div class="mb-2 bg-slate-950/95 border border-emerald-500/50 rounded-xl p-2 max-h-44 overflow-y-auto space-y-1 shadow-xl">
@@ -5903,6 +5949,7 @@
 
 
           ` : ''}
+          </div>`}
         </div>
 
         <!-- Search + Category Chips -->
@@ -6057,7 +6104,7 @@
               ${r.cost ? `<span class="text-[10px] font-bold text-slate-400 shrink-0">${escapeHtml(r.cost)}</span>` : ''}
             </div>
             ${r.timing ? `<p class="text-[11px] font-semibold text-orange-300/90 mt-0.5">⏱ ${escapeHtml(r.timing)}</p>` : ''}
-            <p class="mt-1.5 text-xs text-slate-200 leading-snug font-medium">${linkifyWeaponKeywords(false && r.enDetail ? r.enDetail : r.summary)}</p>
+            ${state.hideRuleSummaries ? '' : `<p class="mt-1.5 text-xs text-slate-200 leading-snug font-medium">${linkifyWeaponKeywords(false && r.enDetail ? r.enDetail : r.summary)}</p>`}
             ${extraDoctrineBadge}
           </div>
 
@@ -6477,7 +6524,7 @@
                       'bg-slate-800 text-slate-300 border-slate-700 hover:border-amber-500'
                     }">${active ? '활성 ON (취소)' : (disabled ? 'CP 부족' : (hasFreeScoutingPloy ? '정찰 무료 발동 (0 CP)' : '발동 (1 CP)'))}</button>
                   </div>
-                  <p class="text-xs text-slate-300 mt-1.5">${linkifyWeaponKeywords(false && p.enDetail ? p.enDetail : p.summary)}</p>
+                  ${state.hideRuleSummaries ? '' : `<p class="text-xs text-slate-300 mt-1.5">${linkifyWeaponKeywords(false && p.enDetail ? p.enDetail : p.summary)}</p>`}
                   ${p.hasDoctrineOption && active ? `
                     <div class="mt-2 pt-2 border-t border-amber-800/40 space-y-1">
                       <div class="text-[10px] font-bold text-amber-300">전투 교리 선택 (저장 및 카드 반영)</div>
@@ -6546,7 +6593,7 @@
                       'bg-slate-800 text-slate-300 border-slate-700 hover:border-sky-500'
                     }">${active ? '상대 발동 ON' : (disabled ? '상대 CP 부족' : (hasFreeEnemyScouting ? '정찰 무료 체크 (0 CP)' : '발동 체크 (1 CP)'))}</button>
                   </div>
-                  <p class="text-xs text-slate-300 mt-1.5">${linkifyWeaponKeywords(false && p.enDetail ? p.enDetail : p.summary)}</p>
+                  ${state.hideRuleSummaries ? '' : `<p class="text-xs text-slate-300 mt-1.5">${linkifyWeaponKeywords(false && p.enDetail ? p.enDetail : p.summary)}</p>`}
                   ${p.hasDoctrineOption && active ? `
                     <div class="mt-2 pt-2 border-t border-sky-800/40 space-y-1">
                       <div class="text-[10px] font-bold text-sky-300">상대 전투 교리 선택</div>
@@ -6668,6 +6715,32 @@
       }
     }
 
+    function syncDisplayOptionButtons() {
+      syncScoreboardLayoutButtons();
+      const hideSum = Boolean(state.hideRuleSummaries);
+      const bShow = document.getElementById('summaryShowBtn');
+      const bHide = document.getElementById('summaryHideBtn');
+      if (bShow) bShow.className = !hideSum
+        ? 'px-2.5 py-1 rounded-md text-xs font-extrabold transition cursor-pointer bg-amber-500 text-slate-950'
+        : 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer text-slate-400 hover:text-white';
+      if (bHide) bHide.className = hideSum
+        ? 'px-2.5 py-1 rounded-md text-xs font-extrabold transition cursor-pointer bg-amber-500 text-slate-950'
+        : 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer text-slate-400 hover:text-white';
+    }
+
+    document.getElementById('summaryShowBtn').addEventListener('click', () => {
+      state.hideRuleSummaries = false;
+      syncDisplayOptionButtons();
+      renderAll();
+      showToast('카드 요약 설명을 표시합니다');
+    });
+    document.getElementById('summaryHideBtn').addEventListener('click', () => {
+      state.hideRuleSummaries = true;
+      syncDisplayOptionButtons();
+      renderAll();
+      showToast('카드 요약 설명을 숨깁니다');
+    });
+
     function syncScoreboardLayoutButtons() {
       const twoLine = state.mobileTwoLineScoreboard !== false;
       const b2 = document.getElementById('sbLayout2LineBtn');
@@ -6700,7 +6773,7 @@
       const enT = getEnemyTeam().name;
       document.getElementById('saveSlotNameInput').value = `TP${state.turningPoint} ${myT} vs ${enT}`;
       renderSavedSlots();
-      syncScoreboardLayoutButtons();
+      syncDisplayOptionButtons();
       saveLoadModal.classList.remove('hidden');
     });
     document.getElementById('closeSaveLoadModalBtn').addEventListener('click', () => saveLoadModal.classList.add('hidden'));
@@ -6893,6 +6966,18 @@
     const ctxEl = document.getElementById('contextControlsSection');
     ctxEl.addEventListener('click', (e) => {
       const target = e.target;
+      if (target.id === 'toggleCombatControlsBtn' || target.closest('#toggleCombatControlsBtn')) {
+        state.combatControlsCollapsed = !state.combatControlsCollapsed;
+        renderAll();
+        return;
+      }
+      if (target.id === 'toggleHideSummariesBtn' || target.closest('#toggleHideSummariesBtn')) {
+        state.hideRuleSummaries = !state.hideRuleSummaries;
+        syncDisplayOptionButtons();
+        renderAll();
+        showToast(state.hideRuleSummaries ? '카드 요약 설명을 숨깁니다' : '카드 요약 설명을 표시합니다');
+        return;
+      }
       if (target.id === 'clearOperativeBtn' || target.closest('#clearOperativeBtn')) {
         state.myOpPickerOpen = !state.myOpPickerOpen;
         renderAll();
@@ -7418,6 +7503,12 @@
         }
         state.activeView = dest;
         state.combatType = 'all';
+        renderAll();
+        return;
+      }
+      const ovSideBtn = target.closest('.overview-side-btn');
+      if (ovSideBtn) {
+        state.overviewSide = ovSideBtn.dataset.overviewSide === 'enemy' ? 'enemy' : 'my';
         renderAll();
         return;
       }
