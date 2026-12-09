@@ -104,9 +104,9 @@
         </div>
       </div>
 
-      <!-- Row 2: Single-Line Compact Ops/VP + Initiative + CP/TP (No wrapping on 393px) -->
-      <div class="flex flex-nowrap items-center justify-between gap-1 overflow-x-auto no-scrollbar">
-        <div class="flex items-center gap-1 shrink-0">
+      <!-- Row 2: Responsive Ops/VP + Initiative + CP/TP + Faction HUD -->
+      <div id="scoreboardRow2" class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1">
+        <div id="scoreboardLeftGroup" class="flex items-center gap-1 shrink-0 order-1">
           <button id="openOpsModalBtn" class="px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-orange-500/45 text-[11px] sm:text-xs font-extrabold text-slate-100 flex items-center gap-1 transition whitespace-nowrap">
             <span class="text-orange-400">🎯<span class="hidden sm:inline"> Crit·Tac·Kill</span> Op</span>
             <span id="headerVpSummary" class="text-[11px] sm:text-xs font-extrabold px-1 sm:px-1.5 rounded bg-slate-800 text-emerald-300 tabular-nums">0:0</span>
@@ -116,9 +116,9 @@
           </button>
         </div>
 
-        <div id="scoreboardFactionHud" class="flex items-center justify-center gap-1 shrink-0"></div>
+        <div id="scoreboardFactionHud" class="w-full sm:w-auto flex items-center justify-center flex-wrap sm:flex-nowrap gap-1 shrink-0 order-3 sm:order-2 pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-800/70"></div>
 
-        <div class="flex items-center gap-1 shrink-0">
+        <div id="scoreboardRightGroup" class="flex items-center gap-1 shrink-0 order-2 sm:order-3">
           <div class="flex items-center bg-slate-900 border border-amber-500/40 rounded-lg px-1 py-0.5 gap-0.5">
             <span class="text-[10px] sm:text-[11px] font-bold text-amber-400 pl-0.5">내</span>
             <button id="cpMinusBtn" class="w-4 h-4 sm:w-5 sm:h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px] sm:text-xs flex items-center justify-center">-</button>
@@ -282,6 +282,17 @@
                 파일에서 불러오기
                 <input id="uploadSaveFileInput" type="file" accept=".json,application/json" class="hidden" />
               </label>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/80 border border-emerald-500/30 rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-xs font-bold text-emerald-400 uppercase tracking-wider">모바일 전광판 줄 수</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">모바일에서 점수와 팩션 특수 룰 현황을 2줄로 나눕니다. (큰 화면은 항상 1줄)</p>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-700 shrink-0">
+              <button id="sbLayout2LineBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-extrabold transition cursor-pointer">2줄</button>
+              <button id="sbLayout1LineBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-extrabold transition cursor-pointer">1줄</button>
             </div>
           </div>
         </div>
@@ -3111,6 +3122,7 @@
         teams: JSON.parse(JSON.stringify(DEFAULT_TEAMS)),
         lang: 'ko',
         publicDistributionMode: false,
+        mobileTwoLineScoreboard: true,
         topPage: 'setup_wizard',
         selectedTeamId: myTeam.id,
         enemyTeamId: enemyTeam.id,
@@ -3473,15 +3485,32 @@
         const imgSrc = (viewLang === 'en' && enImg) ? enImg : koImg;
         document.getElementById('datacardModalTitle').textContent = `${teamName} — ${viewLang === 'en' ? 'Marker/Token Guide' : '마커/토큰 안내'}`;
         const body = document.getElementById('datacardModalBody');
+        const tokenTeamIds = Object.keys(TOKEN_GUIDE_IMAGES);
+        const switcherHtml = `
+          <div class="flex flex-wrap items-center justify-center gap-1 pb-2 mb-2 border-b border-slate-800/80">
+            ${tokenTeamIds.map(tid => {
+              const tObj = state.teams.find(t => t.id === tid);
+              const tLabel = viewLang === 'en' ? (EN_NAME_MAP[tid] || (tObj ? tObj.name : tid)) : (tObj ? tObj.name : tid);
+              const isCur = tid === teamId;
+              return `<button type="button" onclick="openDatacardViewer('${escapeHtml(tid)}', '__TOKEN__', '${escapeHtml(viewLang)}')" class="px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${isCur ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300'}">${escapeHtml(tLabel)}</button>`;
+            }).join('')}
+          </div>
+        `;
         if (!imgSrc) {
+          const extraNote = teamId === 'plague-marines'
+            ? `<div class="text-[11px] text-lime-300/90 bg-lime-950/35 border border-lime-500/30 rounded-lg px-3 py-2 leading-relaxed">플레이그 마린의 ☠️ <b>중독(Poison) 토큰</b>은 전광판의 <b>☠️ 독 토큰</b> 버튼에서 적 요원별로 바로 추가/관리할 수 있습니다.</div>`
+            : '';
           body.innerHTML = `
-            <div class="p-4 text-center space-y-2.5">
+            ${switcherHtml}
+            <div class="p-3 text-center space-y-2.5">
               <div class="text-xs sm:text-sm text-slate-300 font-semibold leading-relaxed">이 킬팀(${escapeHtml(teamName)})의 공식 PDF에는 별도의 마커/토큰 안내 카드가 포함되어 있지 않습니다.</div>
+              ${extraNote}
               <button type="button" onclick="openDatacardViewer('${escapeHtml(teamId)}', '__ALL__', '${escapeHtml(viewLang)}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-orange-300 transition cursor-pointer">전체 PDF 보기</button>
             </div>
           `;
         } else {
           body.innerHTML = `
+            ${switcherHtml}
             <div class="space-y-1">
               <img src="${imgSrc}" alt="${escapeHtml(teamName)} 마커/토큰 안내" loading="eager" decoding="async" class="datacard-zoom-img w-full max-w-[420px] max-h-[65vh] object-contain mx-auto rounded-lg border border-slate-700/70 shadow-lg cursor-zoom-in" />
             </div>
@@ -4838,6 +4867,7 @@
           hud.innerHTML = '';
         }
       }
+      if (typeof applyScoreboardLayout === 'function') applyScoreboardLayout();
     }
 
     function renderViewTabs() {
@@ -5283,6 +5313,7 @@
               <h2 class="text-base sm:text-lg font-extrabold text-white">${escapeHtml(getTeamName(team))} <span class="text-xs font-normal text-slate-400">(${escapeHtml(team.faction)})</span></h2>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
+              ${TOKEN_GUIDE_IMAGES[team.id] ? `<button type="button" onclick="openDatacardViewer('${escapeHtml(team.id)}', '__TOKEN__', 'ko')" class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 text-[11px] font-extrabold text-amber-200 transition cursor-pointer whitespace-nowrap">토큰정보</button>` : ''}
               ${renderZoomBtn(team.id, '__ALL__', `${team.name} PDF 전체 보기`, 'w-7 h-7')}
               <button data-goto-setup="true" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">${false ? 'Edit Setup' : '세팅 수정'}</button>
             </div>
@@ -6614,11 +6645,62 @@
       `).join('');
     }
 
+    function applyScoreboardLayout() {
+      const twoLine = state.mobileTwoLineScoreboard !== false;
+      const row2 = document.getElementById('scoreboardRow2');
+      const hudEl = document.getElementById('scoreboardFactionHud');
+      const rightEl = document.getElementById('scoreboardRightGroup');
+      if (row2) {
+        row2.className = twoLine
+          ? 'flex flex-wrap sm:flex-nowrap items-center justify-between gap-1'
+          : 'flex flex-nowrap items-center justify-between gap-1 overflow-x-auto no-scrollbar';
+      }
+      if (hudEl) {
+        const isEmpty = !hudEl.innerHTML.trim();
+        hudEl.className = twoLine
+          ? `${isEmpty ? 'hidden' : 'flex'} w-full sm:w-auto items-center justify-center flex-wrap sm:flex-nowrap gap-1 shrink-0 order-3 sm:order-2 pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-800/70`
+          : `${isEmpty ? 'hidden' : 'flex'} w-auto items-center justify-center gap-1 shrink-0 order-2`;
+      }
+      if (rightEl) {
+        rightEl.className = twoLine
+          ? 'flex items-center gap-1 shrink-0 order-2 sm:order-3'
+          : 'flex items-center gap-1 shrink-0 order-3';
+      }
+    }
+
+    function syncScoreboardLayoutButtons() {
+      const twoLine = state.mobileTwoLineScoreboard !== false;
+      const b2 = document.getElementById('sbLayout2LineBtn');
+      const b1 = document.getElementById('sbLayout1LineBtn');
+      if (b2) b2.className = twoLine
+        ? 'px-2.5 py-1 rounded-md text-xs font-extrabold transition cursor-pointer bg-emerald-500 text-slate-950'
+        : 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer text-slate-400 hover:text-white';
+      if (b1) b1.className = !twoLine
+        ? 'px-2.5 py-1 rounded-md text-xs font-extrabold transition cursor-pointer bg-emerald-500 text-slate-950'
+        : 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer text-slate-400 hover:text-white';
+    }
+
+    document.getElementById('sbLayout2LineBtn').addEventListener('click', () => {
+      state.mobileTwoLineScoreboard = true;
+      saveState();
+      applyScoreboardLayout();
+      syncScoreboardLayoutButtons();
+      showToast('모바일 전광판: 2줄 보기 적용');
+    });
+    document.getElementById('sbLayout1LineBtn').addEventListener('click', () => {
+      state.mobileTwoLineScoreboard = false;
+      saveState();
+      applyScoreboardLayout();
+      syncScoreboardLayoutButtons();
+      showToast('모바일 전광판: 1줄 보기 적용');
+    });
+
     document.getElementById('openSaveLoadBtn').addEventListener('click', () => {
       const myT = getCurrentTeam().name;
       const enT = getEnemyTeam().name;
       document.getElementById('saveSlotNameInput').value = `TP${state.turningPoint} ${myT} vs ${enT}`;
       renderSavedSlots();
+      syncScoreboardLayoutButtons();
       saveLoadModal.classList.remove('hidden');
     });
     document.getElementById('closeSaveLoadModalBtn').addEventListener('click', () => saveLoadModal.classList.add('hidden'));
@@ -8918,7 +9000,7 @@ ${docRule ? docRule.detail : ''}`,
     });
 
     document.getElementById('viewMissionPdfSimpleBtn').addEventListener('click', () => openDatacardViewer('mission_deck', '__ALL__'));
-    document.getElementById('openTokenGuideBtn').addEventListener('click', () => openDatacardViewer(state.myTeamId, '__TOKEN__', 'ko'));
+    document.getElementById('openTokenGuideBtn').addEventListener('click', () => openDatacardViewer(state.selectedTeamId, '__TOKEN__', 'ko'));
     document.getElementById('clearMissionPdfSimpleBtn').addEventListener('click', async () => {
       await deleteUserPdfFromIdb('mission_deck');
       renderPdfManagerUI();
