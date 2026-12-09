@@ -501,14 +501,17 @@
   <!-- Weapon Rule Keyword Encyclopedia Floating Popover -->
   <div id="kwPopover" class="hidden fixed z-[80] w-80 sm:w-96 max-w-[calc(100vw-24px)] max-h-[75vh] overflow-y-auto bg-[#111827]/95 border border-cyan-400/60 rounded-xl shadow-2xl shadow-black/80 p-3 backdrop-blur-md">
     <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-700/80">
-      <div class="flex items-center gap-1.5 flex-wrap">
-        <span id="kwPopTitle" class="text-xs sm:text-sm font-extrabold text-cyan-300"></span>
-        <span id="kwPopEng" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700"></span>
+      <div class="min-w-0 flex-1 flex items-center gap-1.5 flex-wrap">
+        <span id="kwPopTitle" class="text-xs sm:text-sm font-extrabold text-cyan-300 leading-snug"></span>
+        <span id="kwPopEng" class="hidden text-sm sm:text-base font-extrabold text-cyan-200 leading-snug"></span>
       </div>
-      <button id="kwPopClose" type="button" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded hover:bg-slate-800">✕</button>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="kwPopLangBtn" type="button" class="px-2 py-0.5 rounded-md bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/60 text-[10px] font-extrabold text-indigo-200 transition cursor-pointer">English</button>
+        <button id="kwPopClose" type="button" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded hover:bg-slate-800">✕</button>
+      </div>
     </div>
     <p id="kwPopDesc" class="mt-2 text-[11px] sm:text-xs leading-relaxed text-slate-200 whitespace-pre-line"></p>
-    <p id="kwPopEngDesc" class="mt-1.5 pt-1.5 border-t border-slate-700/70 text-[10px] sm:text-[11px] font-mono leading-relaxed text-slate-400 whitespace-pre-line"></p>
+    <p id="kwPopEngDesc" class="hidden mt-2 text-[11px] sm:text-xs font-mono leading-relaxed text-slate-300 whitespace-pre-line"></p>
   </div>
 
   <!-- Encyclopedia & Personal Rule Memo Modal -->
@@ -3088,6 +3091,8 @@
         hideExpendedOps: false,
         hideEliminatedOps: false,
         myOpPickerOpen: false,
+        stratMyRosterOpen: false,
+        stratEnemyRosterOpen: false,
         univEquipExpanded: { my: false, enemy: false },
         opsCritHelpOpen: false,
         opsTacHelpOpen: false,
@@ -4704,7 +4709,7 @@
         } else if (myTeam.id === 'wrecka-krew') {
           const wp = Math.max(0, Math.min(6, Number(myState.wreckaPoints) || 0));
           hud.innerHTML = `
-            <div class="flex items-center bg-slate-900 border border-orange-500/45 rounded-lg px-1 py-0.5 gap-0.5">
+            <div data-hud-popover="wrecka_points" title="눌러서 레카 포인트 룰 보기" class="flex items-center bg-slate-900 hover:bg-slate-800/90 border border-orange-500/45 rounded-lg px-1 py-0.5 gap-0.5 cursor-pointer transition">
               <span class="text-[10px] sm:text-[11px] font-extrabold text-orange-300 pl-0.5 whitespace-nowrap">⚡ 레카</span>
               <button type="button" data-hud-wrecka="-1" class="hud-wrecka-btn w-4 h-4 sm:w-5 sm:h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px] sm:text-xs flex items-center justify-center">-</button>
               <span class="px-1 text-[11px] sm:text-xs font-extrabold text-orange-200 tabular-nums whitespace-nowrap">${wp}/6</span>
@@ -4962,11 +4967,7 @@
                       ${isOpen ? `
                         <div class="px-3 pb-2.5 pt-2 border-t border-emerald-900/60 bg-slate-950/60 text-[11px] text-slate-300 leading-relaxed space-y-1.5">
                           <div>${linkifyWeaponKeywords(fr.detail || fr.summary)}</div>
-                          ${fr.enDetail && fr.enDetail !== (fr.detail || fr.summary) ? `
-                            <div class="pt-1 border-t border-slate-800/80 text-[10px] text-slate-400 font-mono">
-                              ${EN_NAME_MAP[fr.id] ? `<span class="text-cyan-400/90 font-bold">[${escapeHtml(EN_NAME_MAP[fr.id])}]</span> ` : ''} ${linkifyWeaponKeywords(fr.enDetail)}
-                            </div>
-                          ` : ''}
+                          ${renderEnDetailBlock(fr.id, fr.enDetail, fr.detail || fr.summary)}
                         </div>
                       ` : ''}
                     </div>
@@ -5034,7 +5035,7 @@
                     ${isOpen ? `
                       <div class="mt-2 pt-2 border-t border-cyan-900/60 bg-slate-950/60 rounded-lg p-2 text-[10px] text-slate-300 leading-relaxed space-y-1">
                         <div>${linkifyWeaponKeywords(eq.detail || eq.summary)}</div>
-                        ${eq.enDetail && eq.enDetail !== (eq.detail || eq.summary) ? `<div class="pt-1 border-t border-slate-800/80 text-slate-400 font-mono">${EN_NAME_MAP[eq.id] ? `<span class="text-cyan-400/90 font-bold">[${escapeHtml(EN_NAME_MAP[eq.id])}]</span> ` : ''} ${linkifyWeaponKeywords(eq.enDetail)}</div>` : ''}
+                        ${renderEnDetailBlock(eq.id, eq.enDetail, eq.detail || eq.summary)}
                       </div>
                     ` : ''}
                   </div>
@@ -5084,7 +5085,7 @@
                             ${isOpen ? `
                               <div class="mt-2 pt-2 border-t border-cyan-900/60 bg-slate-950/60 rounded-lg p-2 text-[10px] text-slate-300 leading-relaxed space-y-1">
                                 <div>${linkifyWeaponKeywords(eq.detail || eq.summary)}</div>
-                                ${eq.enDetail && eq.enDetail !== (eq.detail || eq.summary) ? `<div class="pt-1 border-t border-slate-800/80 text-slate-400 font-mono">${EN_NAME_MAP[eq.id] ? `<span class="text-cyan-400/90 font-bold">[${escapeHtml(EN_NAME_MAP[eq.id])}]</span> ` : ''} ${linkifyWeaponKeywords(eq.enDetail)}</div>` : ''}
+                                ${renderEnDetailBlock(eq.id, eq.enDetail, eq.detail || eq.summary)}
                               </div>
                             ` : ''}
                           </div>
@@ -5235,11 +5236,7 @@
                       ${isOpen ? `
                         <div class="px-3 pb-2.5 pt-2 border-t border-green-900/70 bg-slate-950/60 text-[11px] text-slate-300 leading-relaxed space-y-1.5">
                           <div>${linkifyWeaponKeywords(fr.detail || fr.summary)}</div>
-                          ${fr.enDetail && fr.enDetail !== (fr.detail || fr.summary) ? `
-                            <div class="pt-1 border-t border-slate-800/80 text-[10px] text-slate-400 font-mono">
-                              ${EN_NAME_MAP[fr.id] ? `<span class="text-cyan-400/90 font-bold">[${escapeHtml(EN_NAME_MAP[fr.id])}]</span> ` : ''} ${linkifyWeaponKeywords(fr.enDetail)}
-                            </div>
-                          ` : ''}
+                          ${renderEnDetailBlock(fr.id, fr.enDetail, fr.detail || fr.summary)}
                         </div>
                       ` : ''}
                     </div>
@@ -5435,7 +5432,7 @@
                       ${isOpen ? `
                         <div class="px-2.5 pb-2.5 pt-2 border-t border-amber-900/50 bg-slate-950/60 text-[10px] text-slate-300 leading-relaxed space-y-1">
                           <div>${linkifyWeaponKeywords(p.detail || p.summary)}</div>
-                          ${p.enDetail && p.enDetail !== (p.detail || p.summary) ? `<div class="pt-1 border-t border-slate-800/80 text-slate-400 font-mono">${EN_NAME_MAP[p.id] ? `<span class="text-cyan-400/90 font-bold">[${escapeHtml(EN_NAME_MAP[p.id])}]</span> ` : ''}${linkifyWeaponKeywords(p.enDetail)}</div>` : ''}
+                          ${renderEnDetailBlock(p.id, p.enDetail, p.detail || p.summary)}
                         </div>
                       ` : ''}
                     </div>
@@ -5464,7 +5461,7 @@
                       ${isOpen ? `
                         <div class="px-2.5 pb-2.5 pt-2 border-t border-rose-900/50 bg-slate-950/60 text-[10px] text-slate-300 leading-relaxed space-y-1">
                           <div>${linkifyWeaponKeywords(p.detail || p.summary)}</div>
-                          ${p.enDetail && p.enDetail !== (p.detail || p.summary) ? `<div class="pt-1 border-t border-slate-800/80 text-slate-400 font-mono">${EN_NAME_MAP[p.id] ? `<span class="text-cyan-400/90 font-bold">[${escapeHtml(EN_NAME_MAP[p.id])}]</span> ` : ''}${linkifyWeaponKeywords(p.enDetail)}</div>` : ''}
+                          ${renderEnDetailBlock(p.id, p.enDetail, p.detail || p.summary)}
                         </div>
                       ` : ''}
                     </div>
@@ -5486,6 +5483,68 @@
         </div>
         ${renderTeamOverviewBlock('my')}
         ${renderTeamOverviewBlock('enemy')}
+      `;
+    }
+
+    function renderEnDetailBlock(ruleId, enDetailText, koCompareText = '') {
+      if (!enDetailText || enDetailText === koCompareText) return '';
+      const enName = EN_NAME_MAP[ruleId] || '';
+      return `
+        <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 text-slate-400 font-mono leading-relaxed">
+          ${enName ? `<div class="text-xs sm:text-[13px] font-extrabold text-cyan-300 pb-1 mb-1 border-b border-slate-700/70 font-sans">${escapeHtml(enName)}</div>` : ''}
+          <div class="text-[10px] leading-relaxed">${linkifyWeaponKeywords(enDetailText)}</div>
+        </div>
+      `;
+    }
+
+    function renderOperativeStatusCard(side, team, tState, inst, compact = false) {
+      const op = inst.op;
+      const st = op.stats || { apl: '-', move: '-', save: '-', wounds: '-' };
+      const maxW = Number(st.wounds) || 10;
+      const woundsMap = tState.operativeWounds || {};
+      const elimOps = tState.eliminatedOps || [];
+      const curW = woundsMap[inst.instanceKey] !== undefined ? Number(woundsMap[inst.instanceKey]) : maxW;
+      const isElim = elimOps.includes(inst.instanceKey) || isOpGroupEliminated(team, tState, op.id);
+      const portUrl = OPERATIVE_PORTRAITS[op.id];
+      const isMy = side === 'my';
+      const activeBorder = isMy ? 'bg-slate-800/90 border-rose-500/45' : 'bg-slate-800/90 border-sky-500/45';
+      const padCls = compact ? 'p-2' : 'p-2.5';
+      const woundBtnCls = compact ? 'w-4 h-4 text-[11px]' : 'w-5 h-5 text-xs';
+      const woundTxtCls = compact ? 'px-1 text-[10px]' : 'px-1.5 text-[11px]';
+
+      return `
+        <div class="relative overflow-hidden rounded-xl border ${padCls} transition flex flex-col justify-between h-full min-w-0 ${
+          isElim ? 'bg-slate-950/80 border-rose-900/60 opacity-60' : activeBorder
+        }">
+          ${portUrl ? `
+            <img src="${portUrl}" alt="" class="pointer-events-none select-none absolute inset-y-0 right-1 sm:right-3 h-full w-[58%] object-cover object-center opacity-50" style="mask-image: linear-gradient(to right, transparent 0%, black 28%, black 85%, transparent 100%); -webkit-mask-image: linear-gradient(to right, transparent 0%, black 28%, black 85%, transparent 100%);" />
+          ` : ''}
+          <div class="relative z-10 min-w-0">
+            <div class="min-h-[24px] flex items-center justify-between gap-1">
+              <div class="min-w-0 flex items-center gap-1">
+                ${!isMy ? `<span class="shrink-0 text-[9px] font-extrabold px-1 py-0.2 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40">적</span>` : ''}
+                <span class="text-xs font-extrabold truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${isElim ? 'line-through text-slate-400' : 'text-white'}">${escapeHtml(inst.displayName)}</span>
+              </div>
+              <div class="flex items-center gap-0.5 bg-rose-950/80 border border-rose-500/60 rounded-lg px-1 py-0.5 shrink-0">
+                <button type="button" data-wound-side="${side}" data-wound-op="${inst.instanceKey}" data-wound-delta="-1" data-wound-max="${maxW}" class="strat-wound-btn ${woundBtnCls} rounded bg-rose-900/80 hover:bg-rose-700 text-rose-100 font-extrabold flex items-center justify-center">-</button>
+                <span class="${woundTxtCls} font-extrabold text-rose-200 tabular-nums whitespace-nowrap">W ${curW}/${maxW}</span>
+                <button type="button" data-wound-side="${side}" data-wound-op="${inst.instanceKey}" data-wound-delta="1" data-wound-max="${maxW}" class="strat-wound-btn ${woundBtnCls} rounded bg-rose-600/80 hover:bg-rose-500 text-white font-extrabold flex items-center justify-center">+</button>
+              </div>
+            </div>
+            <div class="mt-1 text-[10px] font-semibold text-slate-300 leading-snug truncate">APL ${st.apl} · M ${st.move} · S ${st.save} · W ${st.wounds} <span class="text-slate-400">(${escapeHtml(op.role)})</span></div>
+            <div class="mt-1 min-h-[16px] leading-snug">${op.abilities && op.abilities.length > 0 ? renderAbilityLinks(team.id, op) : ''}</div>
+          </div>
+          <div class="relative z-10 mt-1.5 min-h-[24px] flex items-center justify-between gap-1">
+            <div class="flex-1 min-w-0">${op.loadoutOptions ? renderLoadoutSelect(side, op, tState) : ''}</div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${isElim ? `<span class="px-1.5 py-0.5 rounded bg-rose-950/90 border border-rose-500/60 text-[10px] font-extrabold text-rose-300">제거됨</span>` : ''}
+              <button type="button" data-elim-side="${side}" data-elim-op-id="${inst.instanceKey}" title="${isElim ? '제거 취소' : '요원 제거 표시'}" class="toggle-op-elim w-6 h-6 rounded-md border text-[11px] font-extrabold flex items-center justify-center transition ${
+                isElim ? 'bg-rose-600 text-white border-rose-400' : 'bg-slate-800/90 hover:bg-rose-500/25 text-slate-300 hover:text-rose-200 border-slate-700'
+              }">✕</button>
+              ${renderZoomBtn(team.id, op.id, `${inst.displayName} 데이터카드 보기`)}
+            </div>
+          </div>
+        </div>
       `;
     }
 
@@ -5579,7 +5638,6 @@
                       <span class="${isElim ? 'line-through text-rose-300/80' : isExp ? 'line-through text-slate-500' : ''}">${escapeHtml(inst.displayName)}</span>
                       ${inst.op.abilities && inst.op.abilities.length > 0 ? `<span class="text-[10px] px-1 rounded bg-slate-800 text-slate-400">${inst.op.abilities.length}</span>` : ''}
                     </button>
-                    ${active ? `<span class="pr-1">${renderZoomBtn(team.id, inst.opId, `${inst.displayName} 데이터카드 보기`, 'w-5 h-5 text-[10px]')}</span>` : ''}
                     ${(active || isElim) ? `
                       <button type="button" data-elim-side="my" data-elim-op-id="${inst.instanceKey}" title="${isElim ? '제거 취소' : '요원 제거 표시'}" class="toggle-op-elim px-1.5 py-1 border-l border-slate-800 text-[10px] font-extrabold transition ${
                         isElim ? 'bg-rose-600 text-white' : 'text-slate-400 hover:text-rose-300 hover:bg-rose-950/50'
@@ -5593,6 +5651,22 @@
               }).join('')}
             </div>
           </div>
+
+          ${isCombat ? (() => {
+            const selMyInst = state.selectedOperativeId ? allOps.find(inst => inst.instanceKey === state.selectedOperativeId) : null;
+            const enemyInstances = getExpandedOperativeInstances(enemyTeam, enemyState);
+            const selEnemyInst = state.selectedEnemyOperativeId
+              ? enemyInstances.find(inst => inst.instanceKey === state.selectedEnemyOperativeId || inst.opId === state.selectedEnemyOperativeId)
+              : null;
+            if (!selMyInst && !selEnemyInst) return '';
+            const both = Boolean(selMyInst && selEnemyInst);
+            return `
+              <div class="pt-2 border-t border-slate-800/80 grid ${both ? 'grid-cols-2 gap-2' : 'grid-cols-1'}">
+                ${selMyInst ? renderOperativeStatusCard('my', team, tState, selMyInst, both) : ''}
+                ${selEnemyInst ? renderOperativeStatusCard('enemy', enemyTeam, enemyState, selEnemyInst, both) : ''}
+              </div>
+            `;
+          })() : ''}
 
           ${isCombat ? `
             <!-- Meaningful Tactical Filters per Phase -->
@@ -5845,11 +5919,7 @@
           })()}
           <div id="${detailId}" class="hidden mt-2 p-2.5 rounded-lg bg-slate-950/90 border border-slate-800 text-[11px] text-slate-300 leading-relaxed space-y-1.5">
             <div>${linkifyWeaponKeywords(r.detail || r.summary)}</div>
-            ${r.enDetail && r.enDetail !== (r.detail || r.summary) ? `
-              <div class="pt-1.5 border-t border-slate-800/80 text-[10px] text-slate-400 font-mono leading-relaxed">
-                ${EN_NAME_MAP[r.id] ? `<span class="text-cyan-400/90 font-bold">[${escapeHtml(EN_NAME_MAP[r.id])}]</span> ` : ''} ${linkifyWeaponKeywords(r.enDetail)}
-              </div>
-            ` : ''}
+            ${renderEnDetailBlock(r.id, r.enDetail, r.detail || r.summary)}
           </div>
         </article>
       `;
@@ -6180,6 +6250,29 @@
           </div>
         ` : ''}
 
+        ${(() => {
+          const myInstances = getExpandedOperativeInstances(team, tState);
+          const isOpen = Boolean(state.stratMyRosterOpen);
+          return `
+            <div class="bg-[#141923] border border-rose-500/35 rounded-2xl overflow-hidden">
+              <button type="button" data-toggle-strat-roster="my" class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-slate-900/50 transition cursor-pointer">
+                <h2 class="text-sm sm:text-base font-extrabold text-white">🩸 내 출격 요원 로스터 & 체력 관리 <span class="text-rose-400 ml-1">(${myInstances.length}기)</span></h2>
+                <span class="text-xs font-extrabold text-rose-300 shrink-0">${isOpen ? '▴ 접기' : '▾ 펼치기'}</span>
+              </button>
+              ${isOpen ? `
+                <div class="px-4 pb-4 pt-1 border-t border-slate-800/80 space-y-2.5">
+                  <p class="text-[11px] text-slate-400">선택된 요원만 표시 · 체력(-/+) 조절 및 제거(✕) 상태가 전투/팀정보와 실시간 연동됩니다</p>
+                  ${myInstances.length === 0 ? `<p class="text-xs text-slate-500 py-2">선택된 요원이 없습니다. 로스터/장비 세팅에서 요원을 선택하세요.</p>` : `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      ${myInstances.map(inst => renderOperativeStatusCard('my', team, tState, inst)).join('')}
+                    </div>
+                  `}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        })()}
+
         <div class="bg-[#141923] border border-amber-500/40 rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -6225,6 +6318,29 @@
             }).join('')}
           </div>
         </div>
+
+        ${(() => {
+          const enemyInstances = getExpandedOperativeInstances(enemyTeam, enemyState);
+          const isOpen = Boolean(state.stratEnemyRosterOpen);
+          return `
+            <div class="bg-[#141923] border border-sky-500/35 rounded-2xl overflow-hidden">
+              <button type="button" data-toggle-strat-roster="enemy" class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-slate-900/50 transition cursor-pointer">
+                <h2 class="text-sm sm:text-base font-extrabold text-white">🩸 상대 출격 요원 로스터 & 체력 관리 <span class="text-sky-400 ml-1">(${enemyInstances.length}기)</span></h2>
+                <span class="text-xs font-extrabold text-sky-300 shrink-0">${isOpen ? '▴ 접기' : '▾ 펼치기'}</span>
+              </button>
+              ${isOpen ? `
+                <div class="px-4 pb-4 pt-1 border-t border-slate-800/80 space-y-2.5">
+                  <p class="text-[11px] text-slate-400">상대 팀 선택 요원 표시 · 체력(-/+) 조절 및 제거(✕) 상태가 전투/상대룰 슬라이더와 실시간 연동됩니다</p>
+                  ${enemyInstances.length === 0 ? `<p class="text-xs text-slate-500 py-2">선택된 상대 요원이 없습니다. 로스터/장비 세팅에서 요원을 선택하세요.</p>` : `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      ${enemyInstances.map(inst => renderOperativeStatusCard('enemy', enemyTeam, enemyState, inst)).join('')}
+                    </div>
+                  `}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        })()}
 
         <div class="bg-[#141923] border border-sky-500/40 rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -6272,64 +6388,6 @@
           </div>
         </div>
 
-        ${(() => {
-          const myInstances = getExpandedOperativeInstances(team, tState);
-          const elimOps = tState.eliminatedOps || [];
-          const woundsMap = tState.operativeWounds || {};
-          return `
-            <div class="bg-[#141923] border border-rose-500/35 rounded-2xl p-4 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 class="text-sm sm:text-base font-extrabold text-white">🩸 내 출격 요원 로스터 & 체력 관리 <span class="text-rose-400 ml-1">(${myInstances.length}기)</span></h2>
-                  <p class="text-[11px] text-slate-400 mt-0.5">선택된 요원만 표시 · 체력(-/+) 조절 및 제거(✕) 상태가 전투/팀정보와 실시간 연동됩니다</p>
-                </div>
-              </div>
-              ${myInstances.length === 0 ? `<p class="text-xs text-slate-500 py-2">선택된 요원이 없습니다. 로스터/장비 세팅에서 요원을 선택하세요.</p>` : `
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                  ${myInstances.map(inst => {
-                    const op = inst.op;
-                    const st = op.stats || { apl: '-', move: '-', save: '-', wounds: '-' };
-                    const maxW = Number(st.wounds) || 10;
-                    const curW = woundsMap[inst.instanceKey] !== undefined ? Number(woundsMap[inst.instanceKey]) : maxW;
-                    const isElim = elimOps.includes(inst.instanceKey);
-                    const portUrl = OPERATIVE_PORTRAITS[op.id];
-                    return `
-                      <div class="relative overflow-hidden rounded-xl border p-2.5 transition flex flex-col justify-between h-full ${
-                        isElim ? 'bg-slate-950/80 border-rose-900/60 opacity-50' : 'bg-slate-800/90 border-rose-500/45'
-                      }">
-                        ${portUrl ? `
-                          <img src="${portUrl}" alt="" class="pointer-events-none select-none absolute inset-y-0 right-2 sm:right-4 h-full w-[58%] object-cover object-center opacity-50" style="mask-image: linear-gradient(to right, transparent 0%, black 28%, black 85%, transparent 100%); -webkit-mask-image: linear-gradient(to right, transparent 0%, black 28%, black 85%, transparent 100%);" />
-                        ` : ''}
-                        <div class="relative z-10">
-                          <div class="min-h-[24px] flex items-center justify-between gap-1.5">
-                            <span class="text-xs font-extrabold truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${isElim ? 'line-through text-slate-400' : 'text-white'}">${escapeHtml(inst.displayName)}</span>
-                            <div class="flex items-center gap-0.5 bg-rose-950/80 border border-rose-500/60 rounded-lg px-1 py-0.5 shrink-0">
-                              <button type="button" data-wound-op="${inst.instanceKey}" data-wound-delta="-1" data-wound-max="${maxW}" class="strat-wound-btn w-5 h-5 rounded bg-rose-900/80 hover:bg-rose-700 text-rose-100 text-xs font-extrabold flex items-center justify-center">-</button>
-                              <span class="px-1.5 text-[11px] font-extrabold text-rose-200 tabular-nums whitespace-nowrap">W ${curW}/${maxW}</span>
-                              <button type="button" data-wound-op="${inst.instanceKey}" data-wound-delta="1" data-wound-max="${maxW}" class="strat-wound-btn w-5 h-5 rounded bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-extrabold flex items-center justify-center">+</button>
-                            </div>
-                          </div>
-                          <div class="mt-1 text-[10px] font-semibold text-slate-300 leading-snug">APL ${st.apl} · M ${st.move} · S ${st.save} · W ${st.wounds} <span class="text-slate-400">(${op.role})</span></div>
-                          <div class="mt-1 min-h-[16px] leading-snug">${op.abilities && op.abilities.length > 0 ? renderAbilityLinks(team.id, op) : ''}</div>
-                        </div>
-                        <div class="relative z-10 mt-1.5 min-h-[24px] flex items-center justify-between gap-1.5">
-                          <div class="flex-1 min-w-0">${op.loadoutOptions ? renderLoadoutSelect('my', op, tState) : ''}</div>
-                          <div class="flex items-center gap-1 shrink-0">
-                            ${isElim ? `<span class="px-1.5 py-0.5 rounded bg-rose-950/90 border border-rose-500/60 text-[10px] font-extrabold text-rose-300">제거됨</span>` : ''}
-                            <button type="button" data-elim-side="my" data-elim-op-id="${inst.instanceKey}" title="${isElim ? '제거 취소' : '요원 제거 표시'}" class="toggle-op-elim w-6 h-6 rounded-md border text-[11px] font-extrabold flex items-center justify-center transition ${
-                              isElim ? 'bg-rose-600 text-white border-rose-400' : 'bg-slate-800/90 hover:bg-rose-500/25 text-slate-300 hover:text-rose-200 border-slate-700'
-                            }">✕</button>
-                            ${renderZoomBtn(team.id, op.id, `${inst.displayName} 데이터카드 보기`)}
-                          </div>
-                        </div>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-              `}
-            </div>
-          `;
-        })()}
         <div class="h-14"></div>
         <div class="fixed bottom-5 right-4 z-30">
           <button data-goto-combat="${nextCombatTab}" title="${nextCombatLabel}" aria-label="${nextCombatLabel}" class="w-12 h-12 rounded-full bg-orange-500 hover:bg-orange-400 text-slate-950 shadow-2xl shadow-orange-950/80 ring-2 ring-orange-300/40 backdrop-blur-md transition transform hover:scale-105 active:scale-95 flex items-center justify-center">
@@ -8025,16 +8083,62 @@
     // Initial Render
     renderAll();
 
-    // Weapon Keyword Encyclopedia Floating Popover
+    // Weapon Keyword Encyclopedia Floating Popover (Korean-first + English/한국어 Toggle)
     const kwPopover = document.getElementById('kwPopover');
     const kwPopTitle = document.getElementById('kwPopTitle');
     const kwPopEng = document.getElementById('kwPopEng');
     const kwPopDesc = document.getElementById('kwPopDesc');
     const kwPopEngDesc = document.getElementById('kwPopEngDesc');
+    const kwPopLangBtn = document.getElementById('kwPopLangBtn');
+    let kwPopLang = 'ko';
+    let kwPopData = { koTitle: '', enTitle: '', koDesc: '', enDesc: '' };
+
+    function renderKwPopoverContent() {
+      const hasEn = Boolean(kwPopData.enDesc && kwPopData.enDesc.trim());
+      if (!hasEn) kwPopLang = 'ko';
+      kwPopLangBtn.classList.toggle('hidden', !hasEn);
+
+      if (kwPopLang === 'en' && hasEn) {
+        kwPopTitle.classList.add('hidden');
+        kwPopEng.classList.remove('hidden');
+        kwPopDesc.classList.add('hidden');
+        kwPopEngDesc.classList.remove('hidden');
+        kwPopEng.textContent = kwPopData.enTitle || kwPopData.koTitle;
+        kwPopEngDesc.textContent = kwPopData.enDesc;
+        kwPopLangBtn.textContent = '한국어';
+      } else {
+        kwPopTitle.classList.remove('hidden');
+        kwPopEng.classList.add('hidden');
+        kwPopDesc.classList.remove('hidden');
+        kwPopEngDesc.classList.add('hidden');
+        kwPopTitle.textContent = kwPopData.koTitle;
+        kwPopDesc.textContent = kwPopData.koDesc;
+        kwPopLangBtn.textContent = 'English';
+      }
+    }
+
+    function openKwPopover(payload, anchorEl) {
+      kwPopData = {
+        koTitle: payload.koTitle || '',
+        enTitle: payload.enTitle || '',
+        koDesc: payload.koDesc || '',
+        enDesc: payload.enDesc || ''
+      };
+      kwPopLang = 'ko';
+      renderKwPopoverContent();
+      kwPopover.classList.remove('hidden');
+      positionKwPopoverNear(anchorEl);
+    }
 
     function hideKwPopover() {
       kwPopover.classList.add('hidden');
     }
+
+    kwPopLangBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      kwPopLang = kwPopLang === 'ko' ? 'en' : 'ko';
+      renderKwPopoverContent();
+    });
 
     document.getElementById('kwPopClose').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -8058,6 +8162,7 @@
     document.addEventListener('click', (e) => {
       const hudPopBtn = e.target.closest('[data-hud-popover]');
       if (hudPopBtn) {
+        if (e.target.closest('.hud-wrecka-btn')) return;
         e.preventDefault();
         e.stopPropagation();
         const kind = hudPopBtn.dataset.hudPopover;
@@ -8065,21 +8170,32 @@
           const fsId = hudPopBtn.dataset.fsId;
           const opt = FORWARD_SCOUTING_OPTIONS.find(o => o.id === fsId);
           if (!opt) return;
-          kwPopTitle.textContent = `🔭 ${opt.name}`;
-          kwPopEng.textContent = opt.en;
-          kwPopDesc.textContent = opt.fullKo || opt.desc;
-          kwPopEngDesc.textContent = opt.fullEn || '';
-          kwPopover.classList.remove('hidden');
-          positionKwPopoverNear(hudPopBtn);
+          openKwPopover({
+            koTitle: `🔭 ${opt.name}`,
+            enTitle: opt.en,
+            koDesc: opt.fullKo || opt.desc,
+            enDesc: opt.fullEn || ''
+          }, hudPopBtn);
         } else if (kind === 'fieldcraft') {
           const myState = getTeamState('spectre-squad');
           const fp = Math.max(0, Number(myState.fieldcraftPoints) || 0);
-          kwPopTitle.textContent = `🎯 정예 야전 전술 (보유: ${fp} PT)`;
-          kwPopEng.textContent = 'ELITE FIELDCRAFT';
-          kwPopDesc.textContent = SPECTRE_FIELDCRAFT_FULL_KO;
-          kwPopEngDesc.textContent = SPECTRE_FIELDCRAFT_FULL_EN;
-          kwPopover.classList.remove('hidden');
-          positionKwPopoverNear(hudPopBtn);
+          openKwPopover({
+            koTitle: `🎯 정예 야전 전술 (보유: ${fp} PT)`,
+            enTitle: 'ELITE FIELDCRAFT',
+            koDesc: SPECTRE_FIELDCRAFT_FULL_KO,
+            enDesc: SPECTRE_FIELDCRAFT_FULL_EN
+          }, hudPopBtn);
+        } else if (kind === 'wrecka_points') {
+          const myTeam = getCurrentTeam();
+          const myState = getTeamState(myTeam.id);
+          const wp = Math.max(0, Math.min(6, Number(myState.wreckaPoints) || 0));
+          const rule = (myTeam.rules || []).find(r => r.id === 'wk_rampage');
+          openKwPopover({
+            koTitle: `⚡ 레카 폭주 · 레카 포인트 (${wp}/6)`,
+            enTitle: EN_NAME_MAP['wk_rampage'] || 'Wrecka Rampage (Wrecka Points)',
+            koDesc: rule ? (rule.detail || rule.summary) : '',
+            enDesc: rule ? (rule.enDetail || '') : ''
+          }, hudPopBtn);
         } else if (kind === 'aod_tactic') {
           const myTeam = getCurrentTeam();
           const myState = getTeamState(myTeam.id);
@@ -8087,28 +8203,30 @@
           const ctId = slot === 'primary' ? myState.primaryTactic : getEffectiveSecondaryTactic(myState);
           const ct = (myTeam.chapterTactics || []).find(c => c.id === ctId);
           if (!ct) return;
-          kwPopTitle.textContent = `${slot === 'primary' ? '주 챕터 전술' : '보조 챕터 전술'}: ${ct.name}`;
-          kwPopEng.textContent = EN_NAME_MAP[ct.id] || 'Chapter Tactic';
-          kwPopDesc.textContent = ct.summary || '';
-          kwPopEngDesc.textContent = ct.enDetail || '';
-          kwPopover.classList.remove('hidden');
-          positionKwPopoverNear(hudPopBtn);
+          openKwPopover({
+            koTitle: `${slot === 'primary' ? '주 챕터 전술' : '보조 챕터 전술'}: ${ct.name}`,
+            enTitle: EN_NAME_MAP[ct.id] || 'Chapter Tactic',
+            koDesc: ct.summary || '',
+            enDesc: ct.enDetail || ''
+          }, hudPopBtn);
         } else if (kind === 'aod_doctrine') {
           const myTeam = getCurrentTeam();
           const myState = getTeamState(myTeam.id);
           const isDocActive = Boolean(myState.activePloys && myState.activePloys.includes('aod_strat_combat_doctrine'));
           const docObj = COMBAT_DOCTRINE_OPTIONS.find(d => d.id === (myState.combatDoctrine || 'tactical'));
           const docRule = (myTeam.rules || []).find(r => r.id === 'aod_strat_combat_doctrine');
-          kwPopTitle.textContent = isDocActive
-            ? `⚔️ 전투 교리: ${docObj ? docObj.name : '활성화'}`
-            : '⚔️ 전투교리 활성 안함';
-          kwPopEng.textContent = isDocActive ? 'COMBAT DOCTRINE (ACTIVE)' : 'COMBAT DOCTRINE (INACTIVE)';
-          kwPopDesc.textContent = isDocActive
-            ? `${docObj ? docObj.summary : ''}\n\n${docRule ? docRule.detail : ''}`
-            : `이번 TP에 '전투 교리(1 CP)' 전략 플로이가 활성화되지 않아 효과가 적용되지 않습니다. (현재 설정: ${docObj ? docObj.name : '전술 교리'})\n\n${docRule ? docRule.detail : ''}`;
-          kwPopEngDesc.textContent = docRule ? (docRule.enDetail || '') : '';
-          kwPopover.classList.remove('hidden');
-          positionKwPopoverNear(hudPopBtn);
+          openKwPopover({
+            koTitle: isDocActive ? `⚔️ 전투 교리: ${docObj ? docObj.name : '활성화'}` : '⚔️ 전투교리 활성 안함',
+            enTitle: isDocActive ? 'COMBAT DOCTRINE (ACTIVE)' : 'COMBAT DOCTRINE (INACTIVE)',
+            koDesc: isDocActive
+              ? `${docObj ? docObj.summary : ''}
+
+${docRule ? docRule.detail : ''}`
+              : `이번 TP에 '전투 교리(1 CP)' 전략 플로이가 활성화되지 않아 효과가 적용되지 않습니다. (현재 설정: ${docObj ? docObj.name : '전술 교리'})
+
+${docRule ? docRule.detail : ''}`,
+            enDesc: docRule ? (docRule.enDetail || '') : ''
+          }, hudPopBtn);
         } else if (kind === 'phobos_omni' || kind === 'phobos_auspex') {
           const myTeam = getCurrentTeam();
           const myState = getTeamState(myTeam.id);
@@ -8116,14 +8234,15 @@
           const key = kind === 'phobos_omni' ? myState.omniTarget : myState.auspexTarget;
           const found = opps.find(o => o.key === key);
           const targetName = key ? (found ? found.label : key) : '미지정';
-          const ruleId = kind === 'phobos_omni' ? 'phb_omni_scrambler' : 'phb_vox_auspex';
-          const rule = (myTeam.rules || []).find(r => r.id === ruleId);
-          kwPopTitle.textContent = `${kind === 'phobos_omni' ? '📡 다주파 교란기' : '🔍 복스감청 & 오스펙스 스캔'} → ${targetName}`;
-          kwPopEng.textContent = (rule && EN_NAME_MAP[rule.id]) ? EN_NAME_MAP[rule.id] : '';
-          kwPopDesc.textContent = rule ? (rule.detail || rule.summary) : '';
-          kwPopEngDesc.textContent = rule ? (rule.enDetail || '') : '';
-          kwPopover.classList.remove('hidden');
-          positionKwPopoverNear(hudPopBtn);
+          const ruleId = kind === 'phobos_omni' ? 'phb_omni_scrambler' : 'op_phb_voxbreaker';
+          const allRulesAndAbs = [...(myTeam.rules || []), ...(myTeam.operatives || []).flatMap(o => o.abilities || [])];
+          const rule = allRulesAndAbs.find(r => r.id === ruleId);
+          openKwPopover({
+            koTitle: `${kind === 'phobos_omni' ? '📡 다주파 교란기' : '🔍 복스감청 & 오스펙스 스캔'} → ${targetName}`,
+            enTitle: (rule && EN_NAME_MAP[rule.id]) ? EN_NAME_MAP[rule.id] : (kind === 'phobos_omni' ? 'Omni-Scrambler' : 'Vox-jam & Auspex Scan'),
+            koDesc: rule ? (rule.detail || rule.summary) : '',
+            enDesc: rule ? (rule.enDetail || '') : ''
+          }, hudPopBtn);
         }
         return;
       }
@@ -8136,12 +8255,14 @@
         const op = t && (t.operatives || []).find(o => o.id === abBtn.dataset.abOp);
         const ab = op && (op.abilities || [])[parseInt(abBtn.dataset.abIdx, 10)];
         if (!ab) return;
-        kwPopTitle.textContent = ab.title;
-        kwPopEng.textContent = ab.timing || '특수 능력';
-        kwPopDesc.textContent = ab.detail || ab.summary || '';
-        kwPopEngDesc.textContent = ab.enDetail && ab.enDetail !== (ab.detail || ab.summary) ? ab.enDetail : '';
-        kwPopover.classList.remove('hidden');
-        positionKwPopoverNear(abBtn);
+        const enAbDesc = ab.enDetail && ab.enDetail !== (ab.detail || ab.summary) ? ab.enDetail : '';
+        openKwPopover({
+          koTitle: ab.title,
+          enTitle: EN_NAME_MAP[ab.id] || ab.title,
+          koDesc: (ab.timing ? `[${ab.timing}]
+` : '') + (ab.detail || ab.summary || ''),
+          enDesc: enAbDesc
+        }, abBtn);
         return;
       }
 
@@ -8152,12 +8273,12 @@
         const key = kwBtn.dataset.kw;
         const info = WEAPON_KEYWORDS[key];
         if (!info) return;
-        kwPopTitle.textContent = `[${info.ko}]`;
-        kwPopEng.textContent = info.en;
-        kwPopDesc.textContent = info.desc;
-        kwPopEngDesc.textContent = info.enDesc || '';
-        kwPopover.classList.remove('hidden');
-        positionKwPopoverNear(kwBtn);
+        openKwPopover({
+          koTitle: `[${info.ko}]`,
+          enTitle: info.en,
+          koDesc: info.desc,
+          enDesc: info.enDesc || ''
+        }, kwBtn);
         return;
       }
     }, true);
@@ -8190,19 +8311,31 @@
         if (state.enemyDrawerOpen) renderEnemyDrawer();
         return;
       }
+      const stratRosterBtn = e.target.closest('[data-toggle-strat-roster]');
+      if (stratRosterBtn) {
+        e.preventDefault();
+        const side = stratRosterBtn.dataset.toggleStratRoster;
+        if (side === 'enemy') state.stratEnemyRosterOpen = !state.stratEnemyRosterOpen;
+        else state.stratMyRosterOpen = !state.stratMyRosterOpen;
+        saveState();
+        renderStrategySetup();
+        return;
+      }
       const woundBtn = e.target.closest('.strat-wound-btn');
       if (woundBtn) {
         e.preventDefault();
         e.stopPropagation();
         pushHistory();
+        const side = woundBtn.dataset.woundSide || 'my';
         const opKey = woundBtn.dataset.woundOp;
         const delta = parseInt(woundBtn.dataset.woundDelta, 10) || 0;
         const maxW = parseInt(woundBtn.dataset.woundMax, 10) || 10;
-        const ts = getTeamState();
+        const ts = side === 'enemy' ? getEnemyTeamState() : getTeamState();
         if (!ts.operativeWounds) ts.operativeWounds = {};
         const cur = ts.operativeWounds[opKey] !== undefined ? Number(ts.operativeWounds[opKey]) : maxW;
         ts.operativeWounds[opKey] = Math.max(0, Math.min(maxW, cur + delta));
         renderAll();
+        if (state.enemyDrawerOpen) renderEnemyDrawer();
         return;
       }
     });
