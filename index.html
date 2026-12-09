@@ -200,7 +200,7 @@
         </div>
         <button id="closeOpsModalBtn" class="text-slate-400 hover:text-white p-1 text-lg leading-none">✕</button>
       </div>
-      <div class="px-4 pt-2.5 border-b border-slate-800 flex items-center justify-between gap-1.5 bg-[#121720] overflow-x-auto no-scrollbar">
+      <div id="opsModalTabBar" class="px-4 pt-2.5 border-b border-slate-800 flex items-center justify-between gap-1.5 bg-[#121720] overflow-x-auto no-scrollbar">
         <div class="flex items-center gap-1.5">
           <button data-op-tab="crit" class="ops-tab-btn px-3 py-1.5 rounded-t-lg text-xs font-extrabold border-b-2 transition whitespace-nowrap">🚩 Crit Op</button>
           <button data-op-tab="tac" class="ops-tab-btn px-3 py-1.5 rounded-t-lg text-xs font-extrabold border-b-2 transition whitespace-nowrap">📜 Tac Op</button>
@@ -817,6 +817,8 @@
             hotspot: { left: 2.6, top: 11.2, width: 15.5, height: 19.6 },
             victoryKo: '플레이어 요원 전원이 킬존에서 제거되었을 때(탈출 포함), 전체 요원 중 1/3 이상(올림)이 NPO 드롭 존 가장자리로 탈출했다면 승리합니다.',
             victoryEn: "When all player operatives have been removed from the killzone, the battle ends. If at least one third of player operatives (rounding up) have escaped, the player(s) win. Otherwise, the player(s) lose.",
+            defeatKo: "모든 플레이어 요원이 킬존에서 제거되었을 때, 탈출한 요원이 전체의 1/3(올림) 미만이면 패배합니다.",
+            defeatEn: "Otherwise, the player(s) lose.",
             specialRules: [
               {
                 titleKo: '매복 출현 (Ambush Trigger: Card 1)',
@@ -849,6 +851,8 @@
             hotspot: { left: 2.6, top: 41.0, width: 15.5, height: 13.8 },
             victoryKo: '모든 목표(터널) 마커가 파괴되면 즉시 미션에서 승리합니다.',
             victoryEn: "If every objective marker is destroyed (see Destroy Tunnel action), the battle ends and the player(s) win. If every player operative is incapacitated, the battle ends and the player(s) lose.",
+            defeatKo: "모든 플레이어 요원이 무력화(Incapacitated)되면 즉시 전투가 종료되고 패배합니다.",
+            defeatEn: "If every player operative is incapacitated, the battle ends and the player(s) lose.",
             specialRules: [
               {
                 titleKo: '때를 기다리다 (Biding Its Time)',
@@ -885,6 +889,8 @@
             hotspot: { left: 2.6, top: 64.9, width: 15.5, height: 19.6 },
             victoryKo: '전체 플레이어 요원 중 1/3 이상(올림)이 킬존에서 탈출하고, 그중 1명 이상이 스캔(Scan) 마커를 소지하고 있으면 승리합니다.',
             victoryEn: "When all player operatives have been removed from the killzone, the battle ends. If at least one third of player operatives (rounding up) have escaped, and at least one player operative that escaped was carrying a Scan marker, the player(s) win. Otherwise, the player(s) lose.",
+            defeatKo: "모든 플레이어 요원이 킬존에서 제거되었을 때, 탈출 요원이 1/3 미만이거나 스캔 마커를 소지한 탈출 요원이 없으면 패배합니다.",
+            defeatEn: "Otherwise, the player(s) lose.",
             specialRules: [
               {
                 titleKo: '변덕스러운 포식자 (Capricious Predator)',
@@ -921,6 +927,8 @@
             hotspot: { left: 22.6, top: 38.0, width: 15.5, height: 19.6 },
             victoryKo: 'TP 3 이상 종료 시, 3개의 둥지(Lair)가 모두 발견되었고 플레이어가 그중 2개 이상을 통제하고 있다면 승리합니다.',
             victoryEn: "At the end of any turning point after the third, the player(s) can choose to end the battle. When the battle ends, if there are three Lair objective markers in the killzone and friendly operatives control at least two of them, the player(s) win. Otherwise, the player(s) lose. Note that you must perform the Search action to make objective markers lairs. If every player operative is incapacitated, the battle ends and the player(s) lose.",
+            defeatKo: "모든 플레이어 요원이 무력화되거나, 전투 종료 시 3개의 Lair 중 2개 이상을 통제하지 못하면 패배합니다.",
+            defeatEn: "Otherwise, the player(s) lose. If every player operative is incapacitated, the battle ends and the player(s) lose.",
             specialRules: [
               {
                 titleKo: '분리된 탐색 덱 (Search Deck: 8–13)',
@@ -969,6 +977,8 @@
             hotspot: { left: 42.6, top: 23.2, width: 14.8, height: 19.6 },
             victoryKo: '레드 테러가 3번째 재생(Regeneration) 토큰을 획득하고 지하로 사라지면(Disappear Underground) 승리합니다.',
             victoryEn: "Keep track of how many Regeneration tokens the Red Terror NPO gains during the battle. Once it gains its third, when it’s next underground, the battle ends and the player(s) win. If every player operative is incapacitated, the battle ends and the player(s) lose.",
+            defeatKo: "모든 플레이어 요원이 무력화(Incapacitated)되면 즉시 전투가 종료되고 패배합니다.",
+            defeatEn: "If every player operative is incapacitated, the battle ends and the player(s) lose.",
             specialRules: [
               {
                 titleKo: '궁지에 몰림 (Cornered)',
@@ -1011,6 +1021,8 @@
             hotspot: { left: 42.6, top: 53.0, width: 14.8, height: 19.6 },
             victoryKo: 'TP 3 이상 종료 시, 생존한 모든 플레이어 요원이 같은 드롭 존에 모여 있고 해당 구역이 안전(APL 합계 차이 ≥ 4, 레드 테러 부재)하면 승리합니다.',
             victoryEn: "At the end of any turning point after the third, if all player operatives that haven’t been incapacitated are wholly within the same player drop zone and that drop zone is secure, the battle ends and the player(s) win. A drop zone is secure whenever both of the following are true: • The total APL of player operatives wholly within it is 4 or more greater than that of NPOs wholly within it. Ignore operatives within enemy operatives’ control ranges when determining this. • The Red Terror NPO is not wholly within it. If every player operative is incapacitated, the battle ends and the player(s) lose.",
+            defeatKo: "모든 플레이어 요원이 무력화(Incapacitated)되면 즉시 전투가 종료되고 패배합니다.",
+            defeatEn: "If every player operative is incapacitated, the battle ends and the player(s) lose.",
             specialRules: [
               {
                 titleKo: '흩어짐 (Split Up)',
@@ -1055,6 +1067,8 @@
             hotspot: { left: 61.8, top: 14.0, width: 15.5, height: 14.2 },
             victoryKo: '레드 테러의 최대 상처(Wounds) 수치가 0 이하가 되면 즉시 승리합니다.',
             victoryEn: "If the Red Terror NPO’s Wounds stat is reduced to 0 or less, the battle ends and the player(s) win. Otherwise, if every player operative is incapacitated, the battle ends and the player(s) lose.",
+            defeatKo: "모든 플레이어 요원이 무력화(Incapacitated)되면 전투가 종료되고 패배합니다.",
+            defeatEn: "Otherwise, if every player operative is incapacitated, the battle ends and the player(s) lose.",
             specialRules: [
               {
                 titleKo: '먹잇감 포착 (Quarry Sighted)',
@@ -1089,6 +1103,8 @@
             hotspot: { left: 61.8, top: 38.0, width: 15.5, height: 19.6 },
             victoryKo: 'PLANT BEACON 폭격으로 레드 테러에게 입힌 누적 피해가 35 이상이 되면 즉시 승리합니다.',
             victoryEn: "Keep track of damage inflicted on the Red Terror NPO as a result of the Plant Beacon mission action. If the total reaches 35 or more, the battle ends and the player(s) win. Note that damage inflicted is different to lost wounds, so don’t reduce this tracked total when the Red Terror NPO regains lost wounds. If every player operative is incapacitated, the battle ends and the player(s) lose.",
+            defeatKo: "모든 플레이어 요원이 무력화(Incapacitated)되면 즉시 전투가 종료되고 패배합니다.",
+            defeatEn: "If every player operative is incapacitated, the battle ends and the player(s) lose.",
             specialRules: [
               {
                 titleKo: '상처 입은 야수 (Wounded Beast)',
@@ -1124,6 +1140,8 @@
             hotspot: { left: 61.8, top: 67.8, width: 15.5, height: 14.2 },
             victoryKo: 'TP 5 시작 시점까지 플레이어 요원이 1명 이상 생존해 있으면 승리합니다!',
             victoryEn: "When every player operative is incapacitated, the battle ends. If this happens before the fifth turning point, the player(s) lose. Otherwise, the player(s) win. This means if player operatives survive until the start of the fifth turning point, they ‘win’ the mission, but you can continue to play to see how long your operatives survive!",
+            defeatKo: "TP 5가 시작되기 전에 모든 플레이어 요원이 무력화되면 전투가 종료되고 패배합니다.",
+            defeatEn: "When every player operative is incapacitated, the battle ends. If this happens before the fifth turning point, the player(s) lose.",
             specialRules: [
               {
                 titleKo: '만반의 준비 (Well Prepared)',
@@ -7697,26 +7715,23 @@
               const wPct = Math.max(0, Math.min(100, Math.round((rt.wounds / Math.max(1, rt.maxWounds)) * 100)));
               return `
                 <article class="bg-[#141923] border ${highlightCls} rounded-2xl overflow-hidden">
-                  <div class="relative overflow-hidden p-4 min-h-[102px] sm:min-h-[116px] flex flex-col justify-center">
-                    ${src ? `<img src="${src}" alt="" class="pointer-events-none select-none absolute inset-y-0 right-0 h-full w-[56%] sm:w-[44%] object-cover object-[50%_22%] opacity-55" style="mask-image: linear-gradient(to right, transparent 0%, black 38%, black 88%, transparent 100%); -webkit-mask-image: linear-gradient(to right, transparent 0%, black 38%, black 88%, transparent 100%);" /><div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141923] via-transparent to-[#141923]/60"></div>` : ''}
-                    <div class="relative z-10 flex flex-wrap items-start justify-between gap-3">
-                      <div class="min-w-0">
-                        <div class="flex flex-wrap items-center gap-1.5">
-                          <h3 class="text-base font-extrabold text-rose-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">${escapeHtml(npo.name)}</h3>
-                          ${isHit ? '<span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black">이번 활성화!</span>' : ''}
-                          ${renderJointOpsZoomBtn(npo.pdfPages, npo.name)}
+                  <div class="relative overflow-hidden p-4 min-h-[104px] sm:min-h-[116px] flex flex-col justify-center">
+                    ${src ? `<img src="${src}" alt="" class="pointer-events-none select-none absolute inset-y-0 right-1 sm:right-3 h-full w-[58%] sm:w-[46%] object-cover object-[50%_25%] opacity-50" style="mask-image: radial-gradient(ellipse 88% 82% at 58% 44%, black 30%, transparent 95%); -webkit-mask-image: radial-gradient(ellipse 88% 82% at 58% 44%, black 30%, transparent 95%);" />` : ''}
+                    <div class="relative z-10 min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <h3 class="text-base font-extrabold text-rose-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">${escapeHtml(npo.name)}</h3>
+                        <div class="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-900/95 border border-slate-700">
+                          <button type="button" data-rt-form="hunt" class="rt-form-btn px-2 py-0.5 rounded-md text-[11px] font-extrabold transition ${formKey === 'hunt' ? 'bg-rose-500 text-slate-950' : 'text-slate-300 hover:text-white'}">사냥 (Hunt)</button>
+                          <button type="button" data-rt-form="lurk" class="rt-form-btn px-2 py-0.5 rounded-md text-[11px] font-extrabold transition ${formKey === 'lurk' ? 'bg-purple-500 text-slate-950' : 'text-slate-300 hover:text-white'}">잠복 (Lurk)</button>
                         </div>
-                        <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-xs font-extrabold">
-                          <span class="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-700/80 text-amber-300">APL ${f.stats.apl}</span>
-                          <span class="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-700/80 text-sky-300">M ${f.stats.move}</span>
-                          <span class="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-700/80 text-emerald-300">S ${f.stats.save}</span>
-                          <span class="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-700/80 text-rose-300">W ${rt.maxWounds}</span>
-                        </div>
+                        ${renderJointOpsZoomBtn(npo.pdfPages, npo.name)}
+                        ${isHit ? '<span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black">이번 활성화!</span>' : ''}
                       </div>
-                      <!-- Hunt / Lurk Toggle -->
-                      <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-900/95 border border-slate-700">
-                        <button type="button" data-rt-form="hunt" class="rt-form-btn px-3 py-1 rounded-lg text-xs font-extrabold transition ${formKey === 'hunt' ? 'bg-rose-500 text-slate-950' : 'text-slate-300 hover:text-white'}">사냥 (Hunt)</button>
-                        <button type="button" data-rt-form="lurk" class="rt-form-btn px-3 py-1 rounded-lg text-xs font-extrabold transition ${formKey === 'lurk' ? 'bg-purple-500 text-slate-950' : 'text-slate-300 hover:text-white'}">잠복 (Lurk)</button>
+                      <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-xs font-extrabold">
+                        <span class="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-700/80 text-amber-300">APL ${f.stats.apl}</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-700/80 text-sky-300">M ${f.stats.move}</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-700/80 text-emerald-300">S ${f.stats.save}</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-700/80 text-rose-300">W ${rt.maxWounds}</span>
                       </div>
                     </div>
                   </div>
@@ -7787,8 +7802,8 @@
             const src = assets && assets.portraits && assets.portraits[npo.portraitKey];
             return `
               <article class="bg-[#141923] border ${highlightCls} rounded-2xl overflow-hidden">
-                <div class="relative overflow-hidden p-4 min-h-[102px] sm:min-h-[116px] flex flex-col justify-center">
-                  ${src ? `<img src="${src}" alt="" class="pointer-events-none select-none absolute inset-y-0 right-0 h-full w-[56%] sm:w-[44%] object-cover object-[50%_22%] opacity-55" style="mask-image: linear-gradient(to right, transparent 0%, black 38%, black 88%, transparent 100%); -webkit-mask-image: linear-gradient(to right, transparent 0%, black 38%, black 88%, transparent 100%);" /><div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141923] via-transparent to-[#141923]/60"></div>` : ''}
+                <div class="relative overflow-hidden p-4 min-h-[104px] sm:min-h-[116px] flex flex-col justify-center">
+                  ${src ? `<img src="${src}" alt="" class="pointer-events-none select-none absolute inset-y-0 right-1 sm:right-3 h-full w-[58%] sm:w-[46%] object-cover object-[50%_25%] opacity-50" style="mask-image: radial-gradient(ellipse 88% 82% at 58% 44%, black 30%, transparent 95%); -webkit-mask-image: radial-gradient(ellipse 88% 82% at 58% 44%, black 30%, transparent 95%);" />` : ''}
                   <div class="relative z-10 min-w-0">
                     <div class="flex flex-wrap items-center gap-1.5">
                       <h3 class="text-base font-extrabold text-purple-200 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">${escapeHtml(npo.name)}</h3>
@@ -9179,6 +9194,8 @@
         } else {
           state.expandedOverviewIds.push(key);
         }
+        const opsMod = document.getElementById('opsModal');
+        if (opsMod && !opsMod.classList.contains('hidden')) renderOpsModal();
         if (state.topPage === 'setup_wizard') renderSetupWizard();
         else if (state.topPage === 'team_overview') renderTeamOverview();
         else if (state.topPage === 'play_index') renderAll();
@@ -9540,31 +9557,50 @@
     // Ops & VP Modal (Crit Op / Tac Op / Kill Op / Primary Op)
     const opsModal = document.getElementById('opsModal');
     function renderOpsModal() {
+      const opsTabBar = document.getElementById('opsModalTabBar');
+      if (opsTabBar) opsTabBar.classList.toggle('hidden', isJointOps());
+
       if (isJointOps()) {
         const m = getJointOpsMission();
         const titleEl = document.getElementById('opsModalTitle');
         if (titleEl) titleEl.textContent = `🏆 ${m.name}`;
         const scoreLineEl = document.getElementById('opsModalScoreLine');
-        if (scoreLineEl) scoreLineEl.textContent = '승리 조건 · 미션 특수 룰 · 결과 기록';
+        if (scoreLineEl) scoreLineEl.textContent = '승리 조건 · 패배 조건 · 미션 특수 룰';
+        const isModalEnOpen = (state.expandedOverviewIds || []).includes(`jo_modal_en_${m.id}`);
         const bodyEl = document.getElementById('opsModalBody');
         if (bodyEl) {
           bodyEl.innerHTML = `
             <div class="space-y-3">
-              <div class="bg-amber-950/35 border border-amber-500/45 rounded-xl p-3.5 space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-extrabold text-amber-300">🏆 미션 승리 조건 (Victory Condition)</span>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-400 font-bold">미션 승패 조건 및 특수 룰</span>
+                <div class="flex items-center gap-1.5">
                   ${renderJointOpsZoomBtn(m.pdfPages, `${m.name} PDF`)}
+                  <button type="button" data-expand-key="jo_modal_en_${m.id}" class="overview-expand-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 cursor-pointer">
+                    ${isModalEnOpen ? '원문 접기 ▴' : 'EN 원문 ▾'}
+                  </button>
                 </div>
-                <p class="text-xs sm:text-sm text-slate-100 leading-relaxed">${escapeHtml(m.victoryKo)}</p>
-                <p class="text-[11px] text-slate-400 italic">${escapeHtml(m.victoryEn)}</p>
               </div>
+
+              <div class="bg-amber-950/35 border border-amber-500/45 rounded-xl p-3.5 space-y-1.5">
+                <div class="text-xs font-extrabold text-amber-300">🏆 승리 조건 (Victory)</div>
+                <p class="text-xs sm:text-sm text-slate-100 leading-relaxed">${escapeHtml(m.victoryKo)}</p>
+                ${isModalEnOpen ? `<p class="text-[11px] text-slate-300 whitespace-pre-line pt-1.5 border-t border-amber-500/20 leading-relaxed">${escapeHtml(m.victoryEn)}</p>` : ''}
+              </div>
+
+              <div class="bg-rose-950/30 border border-rose-500/40 rounded-xl p-3.5 space-y-1.5">
+                <div class="text-xs font-extrabold text-rose-300">💀 패배 조건 (Defeat)</div>
+                <p class="text-xs sm:text-sm text-slate-100 leading-relaxed">${escapeHtml(m.defeatKo || '모든 플레이어 요원이 무력화되면 패배합니다.')}</p>
+                ${isModalEnOpen ? `<p class="text-[11px] text-slate-300 whitespace-pre-line pt-1.5 border-t border-rose-500/20 leading-relaxed">${escapeHtml(m.defeatEn || '')}</p>` : ''}
+              </div>
+
               ${(m.specialRules || []).length > 0 ? `
                 <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2">
                   <div class="text-xs font-extrabold text-emerald-300">📜 미션 특수 룰</div>
                   ${m.specialRules.map(sr => `
-                    <div class="border-t border-slate-800/80 pt-2 first:border-t-0 first:pt-0">
+                    <div class="border-t border-slate-800/80 pt-2 first:border-t-0 first:pt-0 space-y-1">
                       <div class="text-xs font-bold text-white">${escapeHtml(sr.titleKo)}</div>
-                      <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">${escapeHtml(sr.summaryKo)}</p>
+                      <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(sr.summaryKo)}</p>
+                      ${isModalEnOpen && sr.summaryEn ? `<p class="text-[11px] text-slate-400 whitespace-pre-line pt-1 border-t border-slate-800/60 leading-relaxed">${escapeHtml(sr.summaryEn)}</p>` : ''}
                     </div>
                   `).join('')}
                 </div>
