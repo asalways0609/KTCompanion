@@ -514,6 +514,38 @@
     <p id="kwPopEngDesc" class="hidden mt-2 text-[11px] sm:text-xs font-mono leading-relaxed text-slate-300 whitespace-pre-line"></p>
   </div>
 
+  <!-- Injured Rule Overlay Modal (KO + EN) -->
+  <div id="injuredRuleModal" class="hidden fixed inset-0 z-[85] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-lg bg-[#111827] border border-amber-500/50 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2 bg-slate-900/90">
+        <div class="flex items-center gap-2">
+          <span class="text-base">🩹</span>
+          <h2 class="text-sm sm:text-base font-extrabold text-amber-300">부상 상태 (Injured) — 코어 룰</h2>
+        </div>
+        <button id="closeInjuredRuleBtn" type="button" class="text-slate-400 hover:text-white text-xs font-bold px-2 py-1 rounded-lg hover:bg-slate-800 transition cursor-pointer">✕ 닫기</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs sm:text-[13px] leading-relaxed">
+        <div class="bg-amber-950/25 border border-amber-500/35 rounded-xl p-3 space-y-1.5">
+          <div class="text-[11px] font-extrabold text-amber-300">한국어 (코어 룰 번역)</div>
+          <p class="text-slate-200">요원의 남은 체력이 초기 <b class="text-white">체력</b> 수치의 <b class="text-amber-300">절반 미만</b>일 때 해당 요원은 <b class="text-amber-300">부상(Injured)</b> 상태가 됩니다. 부상 상태인 요원에게는 다음 규칙이 적용됩니다:</p>
+          <ul class="list-disc pl-4 space-y-1 text-slate-200">
+            <li><b class="text-white">이동</b> 수치에서 <b class="text-amber-300">2"</b>를 뺍니다. <span class="text-slate-400 text-[11px]">(예: 6" → 4")</span></li>
+            <li>보유한 모든 무기의 <b class="text-white">명중</b> 수치가 <b class="text-amber-300">1</b> 악화됩니다. <span class="text-slate-400 text-[11px]">(예: 3+ → 4+)</span></li>
+          </ul>
+          <p class="text-[11px] text-slate-400 pt-1 border-t border-amber-500/20">※ 체력이 절반 미만으로 내려가면 자동으로 활성화되며, 우측 세로 직사각 버튼으로 언제든 수동 ON/OFF 할 수 있습니다.</p>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-3 space-y-1.5">
+          <div class="text-[11px] font-extrabold text-cyan-300">English (Core Rules)</div>
+          <p class="text-slate-300 font-mono text-[11px] sm:text-xs leading-relaxed">An operative is <b class="text-white">injured</b> while it has fewer than half of its wounds remaining. Whenever an operative is injured:</p>
+          <ul class="list-disc pl-4 space-y-1 text-slate-300 font-mono text-[11px] sm:text-xs">
+            <li>Subtract <b class="text-cyan-300">2"</b> from its <b class="text-white">Move</b> stat.</li>
+            <li>Worsen the <b class="text-white">Hit</b> stat of its weapons by <b class="text-cyan-300">1</b>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Encyclopedia & Personal Rule Memo Modal -->
   <div id="encyclopediaModal" class="hidden fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="w-full max-w-2xl max-h-[88vh] bg-[#111827] border border-cyan-500/40 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
@@ -3065,6 +3097,7 @@
         forwardScoutingHistory: [],
         eliminatedOps: [],
         operativeWounds: {},
+        injuredOverrides: {},
         pinnedRules: [],
         hiddenRules: []
       };
@@ -5329,13 +5362,17 @@
                 const expKey = `${side}_op_${op.id}`;
                 const isOpen = expanded.includes(expKey);
                 const isElim = isOpGroupEliminated(team, tState, op.id);
+                const maxW = Number(st.wounds) || 10;
+                const opInjured = isOperativeInjured(tState, op.id, maxW);
+                const instKeys = cnt > 1 ? Array.from({ length: cnt }, (_, idx) => (idx === 0 ? op.id : `${op.id}__${idx + 1}`)) : [op.id];
                 return `
                   <div class="bg-slate-900/80 border ${isOpen ? 'border-orange-500/60' : 'border-slate-800'} ${isElim ? 'opacity-45' : ''} rounded-xl overflow-hidden transition">
                     <div role="button" tabindex="0" data-expand-key="${expKey}" class="overview-expand-btn cursor-pointer w-full text-left p-2.5 hover:bg-slate-800/50 transition">
-                      <div class="flex items-center justify-between gap-1.5">
+                      <div class="flex items-center justify-between gap-1.5 flex-wrap">
                         <div class="flex items-center gap-1.5 min-w-0">
                           <span class="text-xs sm:text-sm font-extrabold ${isElim ? 'line-through text-slate-400' : 'text-white'} truncate">${escapeHtml(getOpName(op))} ${cnt > 1 ? `<span class="text-orange-400">x${cnt}</span>` : ''}</span>
                           ${renderZoomBtn(team.id, op.id, `${op.name} 데이터카드 보기`)}
+                          ${renderInjuredControl(side, op.id, maxW, opInjured, true)}
                           <button type="button" data-elim-side="${side}" data-elim-op-id="${op.id}" data-elim-group="true" title="${isElim ? '제거 취소' : '요원 제거 표시'}" class="toggle-op-elim w-5 h-5 rounded border text-[10px] font-extrabold flex items-center justify-center shrink-0 transition ${isElim ? 'bg-rose-500 text-white border-rose-400' : 'bg-slate-800/80 hover:bg-rose-500/25 text-slate-400 hover:text-rose-200 border-slate-700'}">✕</button>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
@@ -5351,6 +5388,21 @@
                           <div class="bg-slate-900 rounded-lg py-1"><div class="text-[9px] text-slate-400">MOVE</div><div class="text-xs font-extrabold text-white">${st.move}</div></div>
                           <div class="bg-slate-900 rounded-lg py-1"><div class="text-[9px] text-slate-400">SAVE</div><div class="text-xs font-extrabold text-white">${st.save}</div></div>
                           <div class="bg-slate-900 rounded-lg py-1"><div class="text-[9px] text-slate-400">WOUNDS</div><div class="text-xs font-extrabold text-white">${st.wounds}</div></div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          ${instKeys.map((ik, idx) => {
+                            const cw = getOperativeCurWounds(tState, ik, maxW);
+                            const inj = isOperativeInjured(tState, ik, maxW);
+                            return `
+                              <div class="inline-flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-lg px-1.5 py-1">
+                                ${cnt > 1 ? `<span class="text-[10px] font-extrabold text-slate-300">#${idx + 1}</span>` : ''}
+                                <button type="button" data-wound-side="${side}" data-wound-op="${ik}" data-wound-delta="-1" data-wound-max="${maxW}" class="strat-wound-btn w-4 h-4 rounded bg-rose-900/80 hover:bg-rose-700 text-rose-100 font-extrabold text-[11px] flex items-center justify-center">-</button>
+                                <span class="text-[10px] font-extrabold text-rose-200 tabular-nums px-0.5">W ${cw}/${maxW}</span>
+                                <button type="button" data-wound-side="${side}" data-wound-op="${ik}" data-wound-delta="1" data-wound-max="${maxW}" class="strat-wound-btn w-4 h-4 rounded bg-rose-600/80 hover:bg-rose-500 text-white font-extrabold text-[11px] flex items-center justify-center">+</button>
+                                ${renderInjuredControl(side, ik, maxW, inj, true)}
+                              </div>
+                            `;
+                          }).join('')}
                         </div>
                         ${op.loadoutOptions ? `
                           <div class="space-y-1">
@@ -5497,6 +5549,38 @@
       `;
     }
 
+    function getOperativeCurWounds(tState, opKey, maxW) {
+      const woundsMap = (tState && tState.operativeWounds) || {};
+      return woundsMap[opKey] !== undefined ? Number(woundsMap[opKey]) : maxW;
+    }
+
+    function isOperativeInjured(tState, opKey, maxW) {
+      const ov = (tState && tState.injuredOverrides) ? tState.injuredOverrides[opKey] : undefined;
+      if (ov === 'on') return true;
+      if (ov === 'off') return false;
+      const curW = getOperativeCurWounds(tState, opKey, maxW);
+      return curW < (maxW / 2);
+    }
+
+    function renderInjuredControl(side, opKey, maxW, isInjured, compact = false) {
+      const wrapCls = isInjured
+        ? 'bg-amber-500/20 border-amber-400/80 text-amber-200'
+        : 'bg-slate-900/85 border-slate-700/80 text-slate-400';
+      const txtCls = isInjured
+        ? 'text-amber-300 font-extrabold'
+        : 'text-slate-400 hover:text-amber-300 font-bold';
+      const rectCls = isInjured
+        ? 'bg-amber-400 border-amber-200 shadow-[0_0_6px_rgba(251,191,36,0.75)]'
+        : 'bg-slate-800 border-slate-500 hover:border-amber-400';
+      const padCls = compact ? 'px-1 py-0.5 gap-1' : 'px-1.5 py-0.5 gap-1.5';
+      return `
+        <span class="inline-flex items-center ${padCls} rounded-md border shrink-0 transition ${wrapCls}">
+          <button type="button" class="injured-info-btn text-[10px] leading-none cursor-pointer transition ${txtCls}" title="부상(Injured) 룰 보기">부상!</button>
+          <button type="button" data-injured-side="${side}" data-injured-op="${opKey}" data-injured-max="${maxW}" class="injured-toggle-btn w-2 h-3.5 rounded-[2px] border cursor-pointer transition shrink-0 ${rectCls}" title="${isInjured ? '부상 상태 끄기 (수동)' : '부상 상태 켜기 (수동)'}" aria-label="부상 상태 전환" aria-pressed="${isInjured}"></button>
+        </span>
+      `;
+    }
+
     function renderOperativeStatusCard(side, team, tState, inst, compact = false) {
       const op = inst.op;
       const st = op.stats || { apl: '-', move: '-', save: '-', wounds: '-' };
@@ -5505,6 +5589,7 @@
       const elimOps = tState.eliminatedOps || [];
       const curW = woundsMap[inst.instanceKey] !== undefined ? Number(woundsMap[inst.instanceKey]) : maxW;
       const isElim = elimOps.includes(inst.instanceKey) || isOpGroupEliminated(team, tState, op.id);
+      const isInjured = isOperativeInjured(tState, inst.instanceKey, maxW);
       const portUrl = OPERATIVE_PORTRAITS[op.id];
       const isMy = side === 'my';
       const activeBorder = isMy ? 'bg-slate-800/90 border-rose-500/45' : 'bg-slate-800/90 border-sky-500/45';
@@ -5537,6 +5622,7 @@
           <div class="relative z-10 mt-1.5 min-h-[24px] flex items-center justify-between gap-1">
             <div class="flex-1 min-w-0">${op.loadoutOptions ? renderLoadoutSelect(side, op, tState) : ''}</div>
             <div class="flex items-center gap-1 shrink-0">
+              ${renderInjuredControl(side, inst.instanceKey, maxW, isInjured, true)}
               ${isElim ? `<span class="px-1.5 py-0.5 rounded bg-rose-950/90 border border-rose-500/60 text-[10px] font-extrabold text-rose-300">제거됨</span>` : ''}
               <button type="button" data-elim-side="${side}" data-elim-op-id="${inst.instanceKey}" title="${isElim ? '제거 취소' : '요원 제거 표시'}" class="toggle-op-elim w-6 h-6 rounded-md border text-[11px] font-extrabold flex items-center justify-center transition ${
                 isElim ? 'bg-rose-600 text-white border-rose-400' : 'bg-slate-800/90 hover:bg-rose-500/25 text-slate-300 hover:text-rose-200 border-slate-700'
@@ -5630,6 +5716,8 @@
                 const active = state.selectedOperativeId === inst.instanceKey;
                 const isExp = expended.includes(inst.instanceKey);
                 const isElim = elimOps.includes(inst.instanceKey);
+                const maxW = Number((inst.op.stats || {}).wounds) || 10;
+                const isInjured = isOperativeInjured(tState, inst.instanceKey, maxW);
                 return `
                   <div class="shrink-0 flex items-center rounded-lg border transition overflow-hidden ${
                     active ? 'bg-orange-500/20 border-orange-500' : isElim ? 'bg-rose-950/30 border-rose-900/60 opacity-60' : isExp ? 'bg-slate-900/40 border-slate-800 opacity-55' : 'bg-slate-900 border-slate-800 hover:border-slate-600'
@@ -5638,6 +5726,7 @@
                       <span class="${isElim ? 'line-through text-rose-300/80' : isExp ? 'line-through text-slate-500' : ''}">${escapeHtml(inst.displayName)}</span>
                       ${inst.op.abilities && inst.op.abilities.length > 0 ? `<span class="text-[10px] px-1 rounded bg-slate-800 text-slate-400">${inst.op.abilities.length}</span>` : ''}
                     </button>
+                    <span class="px-1 border-l border-slate-800 flex items-center">${renderInjuredControl('my', inst.instanceKey, maxW, isInjured, true)}</span>
                     ${(active || isElim) ? `
                       <button type="button" data-elim-side="my" data-elim-op-id="${inst.instanceKey}" title="${isElim ? '제거 취소' : '요원 제거 표시'}" class="toggle-op-elim px-1.5 py-1 border-l border-slate-800 text-[10px] font-extrabold transition ${
                         isElim ? 'bg-rose-600 text-white' : 'text-slate-400 hover:text-rose-300 hover:bg-rose-950/50'
@@ -6038,6 +6127,12 @@
               <label for="enemyOpSelectDrawer" class="block text-[10px] font-bold text-sky-300">상대 요원 선택</label>
               <div class="flex items-center gap-1">
                 ${renderZoomBtn(enemyTeam.id, state.selectedEnemyOperativeId || '__ALL__', state.selectedEnemyOperativeId ? '선택한 적 요원 데이터카드 보기' : `${enemyTeam.name} 전체 PDF 보기`)}
+                ${state.selectedEnemyOperativeId ? (() => {
+                  const selEnOp = enemyOps.find(o => o.id === state.selectedEnemyOperativeId);
+                  const enMaxW = Number((selEnOp && selEnOp.stats || {}).wounds) || 10;
+                  const enInj = isOperativeInjured(enemyState, state.selectedEnemyOperativeId, enMaxW);
+                  return renderInjuredControl('enemy', state.selectedEnemyOperativeId, enMaxW, enInj, true);
+                })() : ''}
                 ${state.selectedEnemyOperativeId ? (() => {
                   const isEnElim = isOpGroupEliminated(enemyTeam, enemyState, state.selectedEnemyOperativeId);
                   return `<button type="button" data-elim-side="enemy" data-elim-op-id="${state.selectedEnemyOperativeId}" data-elim-group="true" title="${isEnElim ? '제거 취소' : '적 요원 제거 표시'}" class="toggle-op-elim w-6 h-6 rounded-md border text-[11px] font-extrabold flex items-center justify-center transition ${isEnElim ? 'bg-rose-500 text-white border-rose-400' : 'bg-slate-800 hover:bg-rose-500/25 text-slate-300 hover:text-rose-200 border-slate-700'}">✕</button>`;
@@ -8266,6 +8361,32 @@ ${docRule ? docRule.detail : ''}`,
         return;
       }
 
+      const injInfoBtn = e.target.closest('.injured-info-btn');
+      if (injInfoBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const modal = document.getElementById('injuredRuleModal');
+        if (modal) modal.classList.remove('hidden');
+        return;
+      }
+
+      const injToggleBtn = e.target.closest('.injured-toggle-btn');
+      if (injToggleBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        pushHistory();
+        const side = injToggleBtn.dataset.injuredSide || 'my';
+        const opKey = injToggleBtn.dataset.injuredOp;
+        const maxW = parseInt(injToggleBtn.dataset.injuredMax, 10) || 10;
+        const ts = side === 'enemy' ? getEnemyTeamState() : getTeamState();
+        if (!ts.injuredOverrides) ts.injuredOverrides = {};
+        const curInj = isOperativeInjured(ts, opKey, maxW);
+        ts.injuredOverrides[opKey] = curInj ? 'off' : 'on';
+        renderAll();
+        if (state.enemyDrawerOpen) renderEnemyDrawer();
+        return;
+      }
+
       const kwBtn = e.target.closest('.kw-link');
       if (kwBtn) {
         e.preventDefault();
@@ -8289,8 +8410,19 @@ ${docRule ? docRule.detail : ''}`,
       }
     });
 
+    const injuredRuleModal = document.getElementById('injuredRuleModal');
+    if (injuredRuleModal) {
+      document.getElementById('closeInjuredRuleBtn')?.addEventListener('click', () => injuredRuleModal.classList.add('hidden'));
+      injuredRuleModal.addEventListener('click', (e) => {
+        if (e.target === injuredRuleModal) injuredRuleModal.classList.add('hidden');
+      });
+    }
+
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') hideKwPopover();
+      if (e.key === 'Escape') {
+        hideKwPopover();
+        if (injuredRuleModal) injuredRuleModal.classList.add('hidden');
+      }
     });
 
 
@@ -8333,7 +8465,14 @@ ${docRule ? docRule.detail : ''}`,
         const ts = side === 'enemy' ? getEnemyTeamState() : getTeamState();
         if (!ts.operativeWounds) ts.operativeWounds = {};
         const cur = ts.operativeWounds[opKey] !== undefined ? Number(ts.operativeWounds[opKey]) : maxW;
-        ts.operativeWounds[opKey] = Math.max(0, Math.min(maxW, cur + delta));
+        const nextW = Math.max(0, Math.min(maxW, cur + delta));
+        ts.operativeWounds[opKey] = nextW;
+        const halfW = maxW / 2;
+        if (cur >= halfW && nextW < halfW) {
+          if (ts.injuredOverrides) delete ts.injuredOverrides[opKey];
+        } else if (cur < halfW && nextW >= halfW) {
+          if (ts.injuredOverrides && ts.injuredOverrides[opKey] === 'off') delete ts.injuredOverrides[opKey];
+        }
         renderAll();
         if (state.enemyDrawerOpen) renderEnemyDrawer();
         return;
